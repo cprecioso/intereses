@@ -1,158 +1,164 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { defineChart, rect, text } from "@tanstack/charts";
+import { decorative } from "@tanstack/charts/mark/decorative";
+import { Chart } from "@tanstack/charts/react";
+import { scaleLinear } from "@tanstack/charts/scales/linear";
+import { scaleOrdinal } from "@tanstack/charts/scales/ordinal";
+import { tooltip } from "@tanstack/charts/tooltip";
+import { useMemo } from "react";
 import type { Simulation } from "./calc";
 import { formatEuros, formatPercent } from "./numbers";
-import { GAP, keepLeaving, placeBlocks, type Block, type Placement } from "./staircaseLayout";
 
 interface Props {
   simulation: Simulation;
-  /** null folds the chart away. */
-  total: number | null;
+  total: number;
 }
 
-interface Step extends Block {
+interface Step {
+  id: string;
   name: string;
+  /** Where its money starts and ends in the total. */
+  start: number;
+  end: number;
   amount: number;
   interest: number;
+  /** null for the money that no product takes. */
+  rate: number | null;
 }
 
-const TIMING = { duration: 350, easing: "cubic-bezier(0.25, 0.7, 0.3, 1)" };
+const wholeEuros = new Intl.NumberFormat("es-ES", {
+  style: "currency",
+  currency: "EUR",
+  useGrouping: "always",
+  maximumFractionDigits: 0,
+});
 
 /**
  * One step per funded product: the width is its money and the height is what that
  * money really yields, so the area is the interest.
  */
 export function Staircase({ simulation, total }: Props) {
-  const steps = useMemo(() => getSteps(simulation, total), [simulation, total]);
-  const [{ latest, shown }, setState] = useState({ latest: steps, shown: steps });
-  if (latest !== steps) {
-    // Without a total, the last steps stay while the chart folds.
-    setState({ latest: steps, shown: total === null ? shown : keepLeaving(steps, shown) });
-  }
-
-  const chart = useRef<HTMLDivElement>(null);
-  const placements = placeBlocks(shown);
-  useMotion(chart, shown, placements, () =>
-    setState((state) => ({ ...state, shown: state.shown.filter((step) => !step.leaving) })),
-  );
-
-  const description = steps
-    .filter((step) => step.rate !== null)
-    .map((step) => `${step.name}, ${formatEuros(step.amount)} al ${formatPercent(step.rate!)}`)
-    .join("; ");
-
+  const steps = getSteps(simulation);
+  // Saving a change emits the same data again. A new definition would cut the transition short.
+  const data = JSON.stringify(steps);
+  const definition = useMemo(() => defineSteps(JSON.parse(data), total), [data, total]);
   return (
-    <div
-      ref={chart}
-      className={total === null ? "staircase folded" : "staircase"}
-      role="img"
-      aria-label={`Reparto del dinero: ${description || "nada repartido"}.`}
-      aria-hidden={total === null}
-    >
-      {shown
-        .map((step, index) => (
-          <div
-            key={step.id}
-            data-id={step.id}
-            className={["step", step.leaving && "leaving", index > 0 && index === shown.length - 1 && "last"]
-              .filter(Boolean)
-              .join(" ")}
-            style={{ "--layer": shown.length - index } as CSSProperties}
-          >
-            <div className="step-area">
-              {step.rate !== null && <span className="step-rate">{formatPercent(step.rate)}</span>}
-              <div className={step.rate === null ? "step-fill empty" : step.rate < 0 ? "step-fill loss" : "step-fill"} />
-            </div>
-            <div className="step-label">
-              <strong>{step.name}</strong>
-              <span>{formatEuros(step.amount)}</span>
-            </div>
-            {step.rate !== null && (
-              <div className="tooltip">
-                <strong>{step.name}</strong>
-                <span>{formatEuros(step.amount)}</span>
-                <span>
-                  {formatEuros(step.interest)} al año ({formatPercent(step.rate)})
-                </span>
-              </div>
-            )}
-          </div>
-        ))
-        // The order on screen comes from the placement. A fixed one here means no element is ever
-        // moved in the document, which would cut its transitions.
-        .sort((a, b) => (a.key! < b.key! ? -1 : 1))}
-    </div>
+    <Chart
+      className="staircase"
+      definition={definition}
+      height={260}
+      ariaLabel="Reparto del dinero"
+      ariaDescription={steps.map(describe).join("; ")}
+    />
   );
 }
 
-function getSteps({ results, unallocated }: Simulation, total: number | null): Step[] {
-  if (total === null) return [];
+function getSteps({ results, unallocated }: Simulation): Step[] {
+  let end = 0;
   const steps = results
     .filter((result) => result.allocated > 0)
-    .map(({ product, allocated, interest }): Step => ({
-      id: product.id,
-      name: product.name,
-      share: allocated / total,
-      rate: interest / allocated,
-      amount: allocated,
-      interest,
-    }));
+    .map(({ product: { id, name }, allocated: amount, interest }): Step => {
+      const start = end;
+      end += amount;
+      return { id, name, start, end, amount, interest, rate: interest / amount };
+    });
   if (unallocated > 0) {
-    steps.push({ id: "unallocated", name: "Sin repartir", share: unallocated / total, rate: null, amount: unallocated, interest: 0 });
+    steps.push({
+      id: "unallocated",
+      name: "Sin repartir",
+      start: end,
+      end: end + unallocated,
+      amount: unallocated,
+      interest: 0,
+      rate: null,
+    });
   }
   return steps;
 }
 
-/**
- * Moves every step from where it is on screen, even halfway through a previous move, to its new
- * placement. They all share one clock, so neighbors stay together, which separate CSS transitions
- * don't guarantee when a change interrupts another. Calls `onRest` when the leaving steps can go.
- */
-function useMotion(
-  chart: { current: HTMLDivElement | null },
-  steps: Step[],
-  placements: Placement[],
-  onRest: () => void,
-) {
-  const running = useRef<Animation[]>(undefined);
+function describe({ name, amount, rate }: Step): string {
+  return rate === null
+    ? `${name}, ${formatEuros(amount)}`
+    : `${name}, ${formatEuros(amount)} al ${formatPercent(rate)}`;
+}
 
-  useLayoutEffect(() => {
-    const nodes = new Map(Array.from(chart.current!.children, (node) => [(node as HTMLElement).dataset.id, node]));
-    // There is nothing to move from on the first load, nor while the chart is folded.
-    const still =
-      running.current === undefined ||
-      chart.current!.clientHeight === 0 ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches;
+function defineSteps(steps: Step[], total: number) {
+  const rates = steps.map((step) => step.rate ?? 0);
+  const best = Math.max(0, ...rates);
+  // A fee on very little money can lose many times the amount. Cutting that short keeps the rest visible.
+  const worst = Math.max(Math.min(0, ...rates), best > 0 ? -best / 2 : -Infinity);
+  const height = ({ rate }: Step) => (rate === null ? best : Math.max(rate, worst));
+  const labelHeight = ({ rate }: Step) => Math.max(0, rate ?? 0);
 
-    let edge = 0;
-    const moves = steps.map((step, index) => {
-      const node = nodes.get(step.id) as HTMLElement;
-      const fill = node.querySelector<HTMLElement>(".step-fill")!;
-      const to = placements[index];
-      // A new step grows from the edge of the previous one.
-      let from: Placement = { left: `${edge}px`, width: "0px", height: to.height };
-      if (node.style.width) {
-        const { left, width } = getComputedStyle(node);
-        from = { left, width, height: getComputedStyle(fill).height };
-        edge = parseFloat(left) + parseFloat(width) + GAP;
-      }
-      return { node, fill, from, to };
-    });
+  const chart = defineChart(({ width }) => {
+    const label = (step: Step, content: string) => fit(content, (step.amount / total) * (width - 60));
+    return {
+      marks: [
+        rect(steps, {
+          x1: "start",
+          x2: "end",
+          y1: () => 0,
+          y2: height,
+          key: "id",
+          color: ({ rate }) => (rate === null ? "idle" : rate < 0 ? "loss" : "gain"),
+        }),
+        decorative(
+          text(steps, {
+            x: "start",
+            y: labelHeight,
+            key: "id",
+            text: (step) => label(step, step.name),
+            anchor: "start",
+            dx: 2,
+            dy: -26,
+            fontSize: 13,
+            fontWeight: 600,
+          }),
+        ),
+        decorative(
+          text(steps, {
+            x: "start",
+            y: labelHeight,
+            key: "id",
+            text: (step) => label(step, step.rate === null ? wholeEuros.format(step.amount) : formatPercent(step.rate)),
+            anchor: "start",
+            dx: 2,
+            dy: -10,
+            fontSize: 13,
+          }),
+        ),
+      ],
+      color: {
+        scale: scaleOrdinal<string, string>()
+          .domain(["gain", "loss", "idle"])
+          .range(["var(--step)", "var(--danger)", "var(--idle)"]),
+      },
+      scales: {
+        x: { scale: scaleLinear().domain([0, total]), axis: { ticks: { format: wholeEuros.format } } },
+        y: {
+          scale: scaleLinear().domain([worst, best]),
+          grid: true,
+          axis: { ticks: { count: 4, format: formatPercent } },
+        },
+      },
+    };
+  });
 
-    running.current?.forEach((animation) => animation.cancel());
-    running.current = moves.flatMap(({ node, fill, from, to }) => {
-      node.style.left = to.left;
-      node.style.width = to.width;
-      fill.style.height = to.height;
-      if (still) return [];
-      return [
-        node.animate({ left: [from.left, to.left], width: [from.width, to.width] }, TIMING),
-        fill.animate({ height: [from.height, to.height] }, TIMING),
-      ];
-    });
+  return defineChart(chart, {
+    svgAnimation: { duration: 350, easing: "ease-out" },
+    focus: "nearest-x",
+    tooltip: {
+      use: tooltip,
+      format: ({ datum }) =>
+        datum.rate === null
+          ? `${datum.name}\n${formatEuros(datum.amount)}`
+          : `${datum.name}\n${formatEuros(datum.amount)}\n${formatEuros(datum.interest)} al año (${formatPercent(datum.rate)})`,
+    },
+  });
+}
 
-    const last = running.current.at(-1);
-    if (last) last.onfinish = onRest;
-    else if (steps.some((step) => step.leaving)) onRest();
-    // Saving a change can render it again: only a new placement is a reason to move.
-  }, [JSON.stringify([steps.map((step) => step.id), placements])]);
+/** The library doesn't shorten labels. This is roughly what fits. */
+function fit(label: string, width: number): string | null {
+  const length = Math.floor((width - 4) / 7.5);
+  if (label.length <= length) return label;
+  return length < 6 ? null : `${label.slice(0, length - 1).trimEnd()}…`;
 }

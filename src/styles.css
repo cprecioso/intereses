@@ -8,6 +8,7 @@
   --control: light-dark(#6f8a84, #76948d);
   --accent: light-dark(#0e6f5c, #45b89d);
   --step: light-dark(#0e6f5c, #2f937b);
+  --idle: light-dark(#cfdcd9, #263d39);
   --on-accent: light-dark(#ffffff, #08201b);
   --danger: light-dark(#a8321a, #ff9b82);
   font-family: "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -118,14 +119,13 @@ button.danger-text {
 .overview {
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 3rem;
+  gap: 1.5rem 3rem;
   align-items: start;
   margin-bottom: 2.5rem;
 }
 
 .overview > :not(.settings, .totals) {
   grid-column: 1 / -1;
-  margin-top: 1.5rem;
 }
 
 .settings,
@@ -191,164 +191,17 @@ button.danger-text {
   font-size: 0.875rem;
 }
 
-/* Staircase: width is money, height is net return */
+/* The chart's colors. The rest of its look comes from the library. */
 
 .staircase {
-  --fold: 0.35s cubic-bezier(0.25, 0.7, 0.3, 1);
-  --labels: calc(0.4rem + 2 * 1.35 * 0.875rem);
-  position: relative;
-  isolation: isolate;
-  height: calc(9.5rem + var(--labels));
-  transition:
-    height var(--fold),
-    margin var(--fold),
-    opacity var(--fold),
-    overflow 0.35s step-end allow-discrete;
+  --ts-chart-tooltip-background: var(--ink);
+  --ts-chart-tooltip-color: var(--page);
+  --ts-chart-tooltip-border: 0;
+  --ts-chart-tooltip-border-radius: 6px;
 }
 
-.overview > .staircase.folded {
-  height: 0;
-  margin-top: 0;
-  opacity: 0;
-  overflow: clip;
-  transition:
-    height var(--fold),
-    margin var(--fold),
-    opacity var(--fold);
-}
-
-/* Staircase.tsx sets and animates `left`, `width` and the fill's `height`. */
-.step {
-  position: absolute;
-  inset-block: 0;
-  z-index: var(--layer);
-  display: flex;
-  flex-direction: column;
-  container-type: inline-size;
-  /* Opaque, gaps included, to stay readable when passing over another step. */
-  background: var(--page);
-  box-shadow:
-    -2px 0 var(--page),
-    2px 0 var(--page);
-}
-
-.step:hover {
-  z-index: 1000;
-}
-
-.step.leaving {
-  pointer-events: none;
-}
-
-.step-label,
-.step-rate {
-  transition: opacity 0.15s;
-}
-
-.leaving :is(.step-label, .step-rate) {
-  opacity: 0;
-}
-
-/* Too narrow to read: the tooltip and the table have the details. */
-@container (max-width: 3.75rem) {
-  .step-label,
-  .step-rate {
-    opacity: 0;
-  }
-}
-
-.step-area {
-  --rate-height: 1.6rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  flex: 1;
-  min-height: 0;
-  border-bottom: 1px solid var(--control);
-}
-
-.step-rate {
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.step-fill {
-  flex: none;
-  background: var(--step);
-  border-radius: 4px 4px 0 0;
-  /* As long as the height, so that a new loss isn't tall and red at once. */
-  transition: background-color 0.35s;
-}
-
-.step:hover .step-fill:not(.empty) {
-  filter: brightness(1.15);
-}
-
-.step-fill.loss {
-  min-height: 3px;
-  background: var(--danger);
-}
-
-.step-fill.empty {
-  background: none;
-  border: 1px dashed var(--control);
-  border-bottom: 0;
-}
-
-.step-label {
-  padding-top: 0.4rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
-}
-
-.step-label > * {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.step-label strong,
-.tooltip strong {
-  font-weight: 600;
-}
-
-.step-label span {
-  color: var(--ink-soft);
-}
-
-.tooltip {
-  display: none;
-  position: absolute;
-  top: 2rem;
-  left: 0.5rem;
-  width: max-content;
-  max-width: 16rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--page);
-  font-size: 0.875rem;
-  pointer-events: none;
-}
-
-.tooltip > * {
-  display: block;
-}
-
-.step:hover .tooltip {
-  display: block;
-}
-
-.step.last .tooltip {
-  left: auto;
-  right: 0.5rem;
-}
-
-.overview > .empty {
+.overview .empty {
   grid-column: auto;
-  margin-top: 0;
   max-width: 34rem;
   align-self: center;
 }
@@ -610,10 +463,6 @@ fieldset {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .overview > :is(.totals, .empty) {
-    margin-top: 1.5rem;
-  }
-
   .totals {
     justify-content: flex-start;
     text-align: left;
@@ -629,10 +478,6 @@ fieldset {
 
   .total-interest dd {
     font-size: 1.75rem;
-  }
-
-  .staircase {
-    height: calc(7rem + var(--labels));
   }
 
   button {
