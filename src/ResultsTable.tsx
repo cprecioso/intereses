@@ -132,10 +132,7 @@ function Row({ result, showAmounts, onEdit }: { result: Result } & Omit<Props, "
   );
 }
 
-function explain({ allocated, interest, yearlyFees, skipped }: Result): string | null {
-  if (allocated > 0 && yearlyFees > 0) {
-    return `Con la comisión, estos ${formatEuros(allocated)} rinden un ${formatPercent(interest / allocated)}.`;
-  }
+function explain({ skipped }: Result): string | null {
   if (skipped === null) return null;
   if (skipped.reason === "no-return") return "No recibe dinero porque no rinde nada después de impuestos.";
   return skipped.loss < 0.005
