@@ -5,6 +5,7 @@ import { FeeFields } from "./FeeFields";
 import { Field } from "./Field";
 import { Modal } from "./Modal";
 import type { Provider } from "./schemas";
+import { SuggestProduct } from "./SuggestProduct";
 
 interface Props {
   provider: Provider;
@@ -76,6 +77,7 @@ export function ProviderDialog({ provider, onSave, onDelete, onEditJson, onClose
               </button>
               .
             </p>
+            <SuggestProduct productId={provider.id} />
             <div className="dialog-actions">
               <button type="button" className="danger-text" onClick={() => setConfirmingDelete(true)}>
                 Eliminar producto
