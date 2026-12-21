@@ -143,7 +143,6 @@ export const dataSchema = z.object({
   products: z.array(productSchema).check(z.refine((products) => findRepeatedId(products) === undefined)),
   /** null = the user hasn't said yet. */
   total: eurosOrNone,
-  taxRate: fraction,
   /** Ids of the providers, plans and accounts the user has turned off. */
   excluded: z.array(z.string()),
   /** What the user gives to each parameter, by its id. null = nothing yet. */
