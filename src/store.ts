@@ -27,7 +27,6 @@ interface State extends Data {
   setParameter: (id: string, value: number | string | null) => void;
 }
 
-// B100 Save is also listed with a TAE of 3 %, which contradicts its TIN. The TIN is the one to use.
 const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
 const name = "intereses";
