@@ -83,7 +83,7 @@
         },
         {
           "from": { "parameter": "bunq-threshold" },
-          "interest": 0.0311
+          "interest": 0.0352
         }
       ],
       "periodicity": 52
