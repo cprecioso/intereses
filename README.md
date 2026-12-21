@@ -16,7 +16,12 @@ npm run dev      # desarrollo, en http://localhost:5173
 npm test         # tests
 npm run build    # comprueba los tipos y genera dist/
 npm run preview  # sirve dist/
+npm run lint     # oxlint, con las reglas de React y de React Compiler
+npm run format   # da formato con Prettier
+npm run check    # lint y formato, sin cambiar nada
 ```
+
+En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. React Compiler solo se usa para el lint, no en el build.
 
 Cada push a `main` se publica en Vercel.
 
