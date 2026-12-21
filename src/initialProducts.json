@@ -361,7 +361,7 @@
     "paymentPeriodicity": 4,
     "taxTiming": "payment",
     "min": null,
-    "max": null,
+    "max": 450000,
     "fee": null
   },
   {
