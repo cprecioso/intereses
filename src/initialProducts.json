@@ -8,7 +8,7 @@
       "periodicity": 1
     },
     "paymentPeriodicity": 12,
-    "taxTiming": "year",
+    "taxTiming": "payment",
     "min": null,
     "max": 5000,
     "fee": null
@@ -36,7 +36,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 12,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": { "parameter": "b100-health-max" },
             "fee": null
@@ -57,7 +57,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 12,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": { "parameter": "b100-health-max" },
             "fee": null
@@ -113,7 +113,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 12,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 70000,
             "fee": null
@@ -137,7 +137,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 12,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 70000,
             "fee": null
@@ -183,7 +183,7 @@
       "periodicity": 1
     },
     "paymentPeriodicity": 12,
-    "taxTiming": "year",
+    "taxTiming": "payment",
     "min": null,
     "max": 100000,
     "fee": null
@@ -331,7 +331,7 @@
       "periodicity": 12
     },
     "paymentPeriodicity": 12,
-    "taxTiming": "year",
+    "taxTiming": "payment",
     "min": null,
     "max": 100000,
     "fee": null
@@ -355,11 +355,11 @@
     "id": "indexa",
     "name": "Indexa Cuenta remunerada",
     "rate": {
-      "interest": 0.015,
+      "interest": 0.0225,
       "periodicity": 4
     },
     "paymentPeriodicity": 4,
-    "taxTiming": "year",
+    "taxTiming": "payment",
     "min": null,
     "max": null,
     "fee": null
@@ -383,7 +383,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 100000,
             "fee": null
@@ -407,7 +407,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 100000,
             "fee": null
@@ -431,7 +431,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 100000,
             "fee": null
@@ -455,7 +455,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 100000,
             "fee": null
@@ -479,7 +479,7 @@
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
-            "taxTiming": "year",
+            "taxTiming": "payment",
             "min": null,
             "max": 100000,
             "fee": null
