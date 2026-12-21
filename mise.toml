@@ -15,16 +15,15 @@ lockfile = true
 # The versions are in .node-version and package.json (`packageManager`).
 
 [deps.pnpm]
-auto = true # `mise run` installs the dependencies if they changed
+auto = true
 
 [settings.task]
-auto_infer = ["node"] # imports the scripts in package.json
+auto_infer = ["node"]
 
 [tasks.check]
 description = "Lint, format and type check, without changing files"
 depends = ["lint", "format:check", "typecheck"]
 
-# Replaces the imported script: mise adds `--` to it, and `tsc` rejects that.
 [tasks.typecheck]
 description = "tsc"
-run = "pnpm run typecheck"
+run = "pnpm exec tsc"
