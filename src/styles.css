@@ -191,18 +191,18 @@ button.danger-text {
   margin-bottom: 2.5rem;
 }
 
-.overview > :not(.settings, .totals) {
+.overview > :not(.setting, .totals) {
   grid-column: 1 / -1;
 }
 
-.settings,
+.overview > .setting {
+  justify-self: start;
+}
+
 .totals {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 2rem;
-}
-
-.totals {
   justify-content: flex-end;
   text-align: right;
 }
@@ -246,10 +246,6 @@ button.danger-text {
   padding: 0;
   width: 8.5rem;
   outline: none;
-}
-
-.setting:nth-child(2) input {
-  width: 4rem;
 }
 
 .setting .error {

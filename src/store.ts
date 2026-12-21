@@ -24,14 +24,13 @@ interface State extends Data {
   toggle: (id: string) => void;
   restoreProducts: () => void;
   setTotal: (total: number | null) => void;
-  setTaxRate: (taxRate: number) => void;
   setParameter: (id: string, value: number | string | null) => void;
 }
 
 const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
 const name = "intereses";
-const version = 6;
+const version = 7;
 
 const withoutStaleIds = ({ products, excluded, parameters }: Pick<Data, "products" | "excluded" | "parameters">) => {
   const ids = products.flatMap(getIds);
@@ -91,7 +90,6 @@ export const useStore = create<State>()(
     (set) => ({
       products: initialProducts,
       total: null,
-      taxRate: 0.19,
       excluded: [],
       parameters: {},
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
@@ -122,7 +120,6 @@ export const useStore = create<State>()(
       restoreProducts: () =>
         set(({ parameters }) => withoutStaleIds({ products: initialProducts, excluded: [], parameters })),
       setTotal: (total) => set({ total }),
-      setTaxRate: (taxRate) => set({ taxRate }),
       setParameter: (id, value) =>
         set(({ products, excluded, parameters }) => ({
           parameters: { ...parameters, [id]: value },
@@ -141,7 +138,11 @@ export const useStore = create<State>()(
           const inactive = state.products.filter((product: any) => product.active === false);
           state.excluded = inactive.map((product: any) => product.id);
         }
-        return { ...(savedVersion < 5 ? toVersion5(state) : state), parameters: {} };
+        if (savedVersion < 5) state = toVersion5(state);
+        if (savedVersion < 6) state.parameters = {};
+        // The user could change it.
+        delete state.taxRate;
+        return state;
       },
       merge: (saved, current) => (saved === undefined ? current : { ...current, ...dataSchema.parse(saved) }),
       onRehydrateStorage: () => (_state, error) => {

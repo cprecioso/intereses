@@ -5,30 +5,28 @@ interface Props<T extends number | null> {
   label: ReactNode;
   unit: string;
   value: T;
-  /** What to multiply the value by to show it. */
-  scale?: number;
   parse: (text: string) => Parsed<T>;
   onChange: (value: T) => void;
 }
 
-const format = (value: number | null, scale: number) => (value === null ? "" : formatNumber(value * scale));
+const format = (value: number | null) => (value === null ? "" : formatNumber(value));
 
 /** Applies each valid value as it is typed. While the text is invalid, the last valid value stays. */
-export function SettingField<T extends number | null>({ label, unit, value, scale = 1, parse, onChange }: Props<T>) {
+export function SettingField<T extends number | null>({ label, unit, value, parse, onChange }: Props<T>) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState(() => format(value, scale));
+  const [text, setText] = useState(() => format(value));
   // A new error waits until the field loses the focus.
   const [showError, setShowError] = useState(true);
   const error = showError ? parse(text).error : undefined;
-  const isUsed = value !== null && parse(format(value, scale)).error === undefined;
+  const isUsed = value !== null && parse(format(value)).error === undefined;
 
   // The value can also change from another tab.
   useEffect(() => {
     if (document.activeElement === input.current) return;
-    setText(format(value, scale));
+    setText(format(value));
     setShowError(true);
-  }, [value, scale]);
+  }, [value]);
 
   return (
     <div className="setting">
@@ -52,14 +50,14 @@ export function SettingField<T extends number | null>({ label, unit, value, scal
           onBlur={() => {
             const parsed = parse(text);
             setShowError(true);
-            if (parsed.value !== undefined) setText(format(parsed.value, scale));
+            if (parsed.value !== undefined) setText(format(parsed.value));
           }}
         />
         <span aria-hidden="true">{unit}</span>
       </div>
       {error && (
         <p id={`${id}-error`} className="error" role="alert">
-          {error}.{isUsed && ` Se sigue usando ${format(value, scale)} ${unit}.`}
+          {error}.{isUsed && ` Se sigue usando ${format(value)} ${unit}.`}
         </p>
       )}
     </div>
