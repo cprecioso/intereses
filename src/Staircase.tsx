@@ -37,17 +37,19 @@ const wholeEuros = new Intl.NumberFormat("es-ES", {
  * money really yields, so the area is the interest.
  */
 export function Staircase({ simulation, total }: Props) {
-  const steps = getSteps(simulation);
   // Saving a change emits the same data again. A new definition would cut the transition short.
-  const data = JSON.stringify(steps);
-  const definition = useMemo(() => defineSteps(JSON.parse(data), total), [data, total]);
+  const data = JSON.stringify(getSteps(simulation));
+  const { definition, description } = useMemo(() => {
+    const steps: Step[] = JSON.parse(data);
+    return { definition: defineSteps(steps, total), description: steps.map(describe).join("; ") };
+  }, [data, total]);
   return (
     <Chart
       className="staircase"
       definition={definition}
       height={260}
       ariaLabel="Reparto del dinero"
-      ariaDescription={steps.map(describe).join("; ")}
+      ariaDescription={description}
     />
   );
 }
