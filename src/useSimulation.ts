@@ -26,9 +26,14 @@ interface CurrentSimulation {
   status: "ready" | "slow" | "failed";
 }
 
-export function useSimulation(products: Product[], total: number | null, taxRate: number): CurrentSimulation {
+export function useSimulation(
+  products: Product[],
+  total: number | null,
+  taxRate: number,
+  excluded: string[],
+): CurrentSimulation {
   // Text, so that the same data in new objects counts as the same input.
-  const input = JSON.stringify([products, total, taxRate] satisfies SplitInput);
+  const input = JSON.stringify([products, total, taxRate, excluded] satisfies SplitInput);
   const [settledInput] = useDebouncedValue(input, DEBOUNCE_MS);
   const [answer, setAnswer] = useState<{ input: string; split: Split }>();
   const [problem, setProblem] = useState<{ input: string; status: "slow" | "failed" }>();

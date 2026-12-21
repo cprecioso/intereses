@@ -7,6 +7,7 @@ interface State extends Data {
   addProduct: (product: Product) => void;
   updateProduct: (id: string, changes: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
+  toggleProduct: (id: string) => void;
   restoreProducts: () => void;
   setTotal: (total: number | null) => void;
   setTaxRate: (taxRate: number) => void;
@@ -16,7 +17,7 @@ interface State extends Data {
 const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
 const name = "intereses";
-const version = 3;
+const version = 4;
 
 /** Why the changes aren't being saved. */
 export const useWarning = create<"unsaved" | "unreadable" | null>(() => null);
@@ -56,13 +57,22 @@ export const useStore = create<State>()(
       products: initialProducts,
       total: null,
       taxRate: 0.19,
+      excluded: [],
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
       updateProduct: (id, changes) =>
         set(({ products }) => ({
           products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)),
         })),
-      deleteProduct: (id) => set(({ products }) => ({ products: products.filter((product) => product.id !== id) })),
-      restoreProducts: () => set({ products: initialProducts }),
+      deleteProduct: (id) =>
+        set(({ products, excluded }) => ({
+          products: products.filter((product) => product.id !== id),
+          excluded: excluded.filter((excludedId) => excludedId !== id),
+        })),
+      toggleProduct: (id) =>
+        set(({ excluded }) => ({
+          excluded: excluded.includes(id) ? excluded.filter((excludedId) => excludedId !== id) : [...excluded, id],
+        })),
+      restoreProducts: () => set({ products: initialProducts, excluded: [] }),
       setTotal: (total) => set({ total }),
       setTaxRate: (taxRate) => set({ taxRate }),
     }),
@@ -71,9 +81,14 @@ export const useStore = create<State>()(
       version,
       storage,
       // To change the format, raise `version` and convert the older ones here.
-      migrate(state, savedVersion) {
+      migrate(state: any, savedVersion) {
         if (savedVersion > version) throw new Error("The saved data is from a newer version");
-        return state as State;
+        if (savedVersion < 4) {
+          // Each product said if it was active.
+          const inactive = state.products.filter((product: any) => product.active === false);
+          state.excluded = inactive.map((product: any) => product.id);
+        }
+        return state;
       },
       merge: (saved, current) => (saved === undefined ? current : { ...current, ...dataSchema.parse(saved) }),
       onRehydrateStorage: () => (_state, error) => {

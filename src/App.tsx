@@ -20,19 +20,19 @@ const WARNINGS = {
 };
 
 export function App() {
-  const { products, total, taxRate, ...actions } = useStore();
+  const { products, total, taxRate, excluded, ...actions } = useStore();
   const warning = useWarning();
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
-  const { simulation, lastSplit, status } = useSimulation(products, total, taxRate);
+  const { simulation, lastSplit, status } = useSimulation(products, total, taxRate, excluded);
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
 
   function saveProduct(values: FormValues) {
     const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     if (dialog?.kind === "edit") actions.updateProduct(id, values);
-    else actions.addProduct({ ...values, id, active: true });
+    else actions.addProduct({ ...values, id });
     closeAndFocus(`edit-${id}`);
   }
 
@@ -104,7 +104,7 @@ export function App() {
             )}
             {simulation.unallocated > 0 && (
               <p className="notice">
-                {products.some((p) => p.active)
+                {products.some(({ id }) => !excluded.includes(id))
                   ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: ${
                       simulation.results.some((r) => r.skipped)
                         ? "ningún producto activado te daría más interés neto con ese dinero"
@@ -179,8 +179,8 @@ export function App() {
           onConfirm={restoreProducts}
           onClose={() => setDialog(null)}
         >
-          Se perderán los productos que has añadido y los cambios que has hecho en la lista. El dinero total y los
-          impuestos no cambian.
+          Se perderán los productos que has añadido y los cambios que has hecho en la lista, y todos quedarán activados.
+          El dinero total y los impuestos no cambian.
         </ConfirmDialog>
       )}
     </main>
