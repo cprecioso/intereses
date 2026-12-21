@@ -443,8 +443,23 @@ thead .icon {
   background-color: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
+.off .name > div > span {
+  text-decoration: line-through;
+}
+
+.toggle .icon svg {
+  width: 2rem;
+  stroke-width: 1.25;
+}
+
 .toggle .icon[aria-checked="true"] {
   color: var(--accent);
+}
+
+/* The knob is a hole. */
+.toggle .icon[aria-checked="true"] svg {
+  fill: currentColor;
+  fill-rule: evenodd;
 }
 
 .toggle .icon::after {
