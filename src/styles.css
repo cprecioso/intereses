@@ -33,6 +33,7 @@
 body,
 h1,
 h2,
+h3,
 p,
 dl,
 dd {
@@ -48,7 +49,15 @@ main {
 h1 {
   font-size: 1.125rem;
   font-weight: 600;
-  margin-bottom: 1rem;
+}
+
+.intro {
+  max-width: 46rem;
+  margin: 0.25rem 0 1.5rem;
+}
+
+a {
+  color: var(--accent);
 }
 
 h2 {
@@ -490,6 +499,36 @@ thead .icon {
   margin-top: 0.9rem;
   font-size: 0.9375rem;
   color: var(--ink-soft);
+}
+
+/* How it works */
+
+.about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.5rem 3rem;
+  margin-top: 3rem;
+}
+
+.about h2 {
+  grid-column: 1 / -1;
+}
+
+.about h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.about :is(p, ul) {
+  margin: 0.35rem 0 0;
+}
+
+.about p + h3 {
+  margin-top: 1.5rem;
+}
+
+.about ul {
+  padding-left: 1.25rem;
 }
 
 /* Dialogs */

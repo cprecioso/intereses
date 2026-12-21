@@ -12,7 +12,10 @@ export function Document({ stylesheets = [] }: Props) {
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
-        <meta name="description" content="Compara depósitos y cuentas remuneradas y reparte tu dinero entre ellos." />
+        <meta
+          name="description"
+          content="Calcula cómo repartir tu dinero entre cuentas remuneradas y depósitos para ganar lo máximo en un año, después de impuestos y comisiones."
+        />
         <link rel="icon" href={icon} />
         <title>Intereses</title>
         {stylesheets.map((attributes) => (

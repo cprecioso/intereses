@@ -96,9 +96,7 @@ export function App() {
   }, [dialog]);
 
   return (
-    <main className={waiting ? "waiting" : undefined}>
-      <h1>Intereses</h1>
-
+    <div className={waiting ? "waiting" : undefined}>
       <section className="overview" aria-label="Resumen">
         <SettingField
           label="Dinero total"
@@ -108,7 +106,7 @@ export function App() {
           onChange={actions.setTotal}
         />
         {total === null ? (
-          <p className="empty">Escribe tu dinero total para ver cómo repartirlo y cuánto ganarías al año.</p>
+          <p className="empty">Escribe tu dinero total para ver el reparto.</p>
         ) : (
           <>
             <dl className="totals">
@@ -207,10 +205,9 @@ export function App() {
         )}
         <p className="footnote">
           La lista está ordenada por TAE neta: con opciones, la de la elegida; con tramos, su media ponderada. Primero
-          van los productos a los que les falta un dato para calcularla. De cada proveedor se usa un plan como mucho, y
-          una comisión compartida se paga una vez por todo el plan.
+          van los productos a los que les falta un dato para calcularla.
           {total !== null &&
-            " El interés neto de cada fila es el de un año, antes de la comisión, que se descuenta abajo. Se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
+            " El interés neto de cada fila es el de un año, antes de la comisión, que se descuenta abajo."}
         </p>
       </section>
 
@@ -265,6 +262,6 @@ export function App() {
           El dinero total y los datos que has escrito en la tabla no cambian.
         </ConfirmDialog>
       )}
-    </main>
+    </div>
   );
 }
