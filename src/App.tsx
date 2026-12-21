@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { simulate, type Product } from "./calc";
+import { simulate } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { initialProducts } from "./initialProducts";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
-import { isInitialList, type Data } from "./savedData";
+import { isInitialList } from "./savedData";
+import type { Data, Product } from "./schemas";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
 
@@ -15,11 +16,11 @@ type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "re
 interface Props {
   data: Data;
   setData: (data: Data) => void;
-  /** False if the browser doesn't let the app save: the changes last until the page is closed. */
-  isPersistent: boolean;
+  /** Why the changes aren't being saved. */
+  warning?: string;
 }
 
-export function App({ data, setData, isPersistent }: Props) {
+export function App({ data, setData, warning }: Props) {
   const { products, total, taxRate } = data;
 
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -116,10 +117,9 @@ export function App({ data, setData, isPersistent }: Props) {
             )}
           </>
         )}
-        {!isPersistent && (
+        {warning && (
           <p className="notice" role="alert">
-            Este navegador no permite guardar los datos. Puedes usar la aplicación, pero perderás los cambios al cerrar
-            la página.
+            {warning}
           </p>
         )}
       </section>

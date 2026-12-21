@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { bothRates, type Product } from "./calc";
+import { bothRates } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
 import { formatPercent, parsePercent } from "./numbers";
@@ -12,6 +12,7 @@ import {
   type FormValues,
   type ProductForm,
 } from "./productForm";
+import type { Product } from "./schemas";
 
 interface Props {
   /** Leave out to add a new product. */

@@ -1,4 +1,4 @@
-import type { Product } from "./calc";
+import type { Product } from "./schemas";
 
 const defaults = {
   active: false,
