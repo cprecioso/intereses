@@ -1,21 +1,5 @@
 import { allocate, roundToCents } from "./allocate";
-
-export interface Product {
-  id: string;
-  name: string;
-  active: boolean;
-  /** Which of the two rates the user typed. The other one is computed. */
-  rateType: "TAE" | "TIN";
-  /** Fraction: 0.04 is 4 %. */
-  rate: number;
-  paymentsPerYear: number;
-  /** Most money the product accepts, in euros. null = no limit. */
-  max: number | null;
-  monthlyFee: number;
-  yearlyFee: number;
-  /** Tax withheld at every payment (before compounding) or once a year. */
-  taxTiming: "payment" | "year";
-}
+import type { Product } from "./schemas";
 
 /** What a product gets. */
 export interface Share {

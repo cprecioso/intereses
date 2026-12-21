@@ -1,5 +1,5 @@
-import type { Product } from "./calc";
 import { formatNumber, parseEuros, parseNumber, parseOptionalEuros, parsePercent, type Parsed } from "./numbers";
+import type { Product } from "./schemas";
 
 /** The editor's fields, as typed. */
 export interface ProductForm {

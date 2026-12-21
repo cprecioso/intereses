@@ -1,5 +1,6 @@
-import type { Product, Result, Simulation } from "./calc";
+import type { Result, Simulation } from "./calc";
 import { formatEuros, formatPercent } from "./numbers";
+import type { Product } from "./schemas";
 
 interface Props {
   simulation: Simulation;

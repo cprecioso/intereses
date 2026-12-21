@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { emptySplit, simulate, type Product, type Simulation, type Split, type splitMoney } from "./calc";
+import { emptySplit, simulate, type Simulation, type Split, type splitMoney } from "./calc";
+import type { Product } from "./schemas";
 import SplitWorker from "./split.worker?worker";
 
 type SplitInput = Parameters<typeof splitMoney>;
