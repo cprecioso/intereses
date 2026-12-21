@@ -1,8 +1,8 @@
-# The versions are in .node-version and package.json (`packageManager`).
+min_version = "2026.12.6" # the first one that imports scripts without a pnpm workspace
 monorepo_root = true # needed to import the scripts
 
 [settings]
-experimental = true # for `mise deps`
+experimental = true # for `deps`
 idiomatic_version_file_enable_tools = ["node", "pnpm"]
 lockfile = true
 task.auto_infer = ["node"] # imports the scripts in package.json as tasks
@@ -11,8 +11,16 @@ task.auto_infer = ["node"] # imports the scripts in package.json as tasks
 config_roots = ["."]
 lockfile = true
 
+[tools]
+# The versions are in .node-version and package.json (`packageManager`).
+
 [deps.pnpm]
+auto = true # `mise run` installs the dependencies if they changed
+
+[tasks.check]
+description = "Lint and format check"
+depends = ["lint", "format:check"]
 
 # Replaces the imported script: mise adds `--` to it, and `tsc` rejects that.
-[tasks]
-typecheck = "pnpm run typecheck"
+[tasks.typecheck]
+run = "pnpm run typecheck"
