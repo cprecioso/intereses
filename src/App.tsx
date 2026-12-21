@@ -14,8 +14,25 @@ import { isInitialList, SETTINGS_ID, withPositions, type Settings, type Store } 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
 export function App({ store }: { store: Store }) {
+  // Only our own fields. The store also adds `$synced` and others, which would change `products` again after
+  // each save and cut the chart's transition short.
   const { data: products } = useLiveQuery((q) =>
-    q.from({ product: store.products }).orderBy(({ product }) => product.position),
+    q
+      .from({ product: store.products })
+      .orderBy(({ product }) => product.position)
+      .select(({ product }) => ({
+        id: product.id,
+        name: product.name,
+        active: product.active,
+        rateType: product.rateType,
+        rate: product.rate,
+        paymentsPerYear: product.paymentsPerYear,
+        max: product.max,
+        monthlyFee: product.monthlyFee,
+        yearlyFee: product.yearlyFee,
+        taxTiming: product.taxTiming,
+        position: product.position,
+      })),
   );
   const { data: settings } = useLiveQuery((q) => q.from({ settings: store.settings }).findOne());
   const { total, taxRate } = settings!;
