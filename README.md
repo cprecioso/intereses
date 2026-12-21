@@ -43,6 +43,7 @@ Los formularios cambian los valores. Para cambiar la estructura (añadir o quita
 ## Datos guardados
 
 - Se guardan los productos, qué cuentas has desactivado (todas empiezan activadas), los valores de los parámetros y el dinero total. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
+- También se guarda de qué lista inicial vienen los productos, con un hash de su contenido. Si la lista inicial cambia, la aplicación avisa y deja restaurarla o descartar el aviso hasta el próximo cambio. En las listas guardadas antes de que existiera el hash, avisa si son distintas de la inicial.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
 - Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.
 - Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que restauras la lista inicial. Restaurarla no borra los valores que has escrito en la tabla. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.
