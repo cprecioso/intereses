@@ -147,6 +147,8 @@ export const dataSchema = z.object({
   excluded: z.array(z.string()),
   /** What the user gives to each parameter, by its id. null = nothing yet. */
   parameters: z.record(z.string(), z.nullable(z.union([euros, text]))),
+  /** The initial list that the products come from, or a later one that the user preferred not to restore. */
+  initialListId: z.number(),
 });
 
 export type Fee = z.infer<typeof feeSchema>;

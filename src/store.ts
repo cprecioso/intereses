@@ -24,14 +24,21 @@ interface State extends Data {
   /** Turns a product or one of its accounts on or off, and no other. */
   toggle: (id: string) => void;
   restoreProducts: () => void;
+  dismissInitialList: () => void;
   setTotal: (total: number | null) => void;
   setParameter: (id: string, value: number | string | null) => void;
 }
 
 const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
+/** A hash (FNV-1a) of the parsed products, so the format of the JSON doesn't matter. */
+const getListId = (products: Product[]) =>
+  [...JSON.stringify(products)].reduce((hash, char) => Math.imul(hash ^ char.codePointAt(0)!, 0x01000193), 0x811c9dc5);
+
+export const initialListId = getListId(initialProducts);
+
 const name = "intereses";
-const version = 7;
+const version = 8;
 
 const withoutStaleIds = ({ products, excluded, parameters }: Pick<Data, "products" | "excluded" | "parameters">) => {
   const ids = products.flatMap(getIds);
@@ -93,6 +100,7 @@ export const useStore = create<State>()(
       total: null,
       excluded: [],
       parameters: {},
+      initialListId,
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
       replaceProduct: (id, product) =>
         set(({ products, ...state }) =>
@@ -119,7 +127,11 @@ export const useStore = create<State>()(
           return { excluded: [...excluded.filter((id) => !getIds(product).includes(id)), ...flip(off, id)] };
         }),
       restoreProducts: () =>
-        set(({ parameters }) => withoutStaleIds({ products: initialProducts, excluded: [], parameters })),
+        set(({ parameters }) => ({
+          ...withoutStaleIds({ products: initialProducts, excluded: [], parameters }),
+          initialListId,
+        })),
+      dismissInitialList: () => set({ initialListId }),
       setTotal: (total) => set({ total }),
       setParameter: (id, value) =>
         set(({ products, excluded, parameters }) => ({
@@ -143,6 +155,8 @@ export const useStore = create<State>()(
         if (savedVersion < 6) state.parameters = {};
         // The user could change it.
         delete state.taxRate;
+        // It's not known which one it was, so any difference counts as a newer list.
+        if (savedVersion < 8) state.initialListId = getListId(dataSchema.shape.products.parse(state.products));
         return state;
       },
       merge: (saved, current) => (saved === undefined ? current : { ...current, ...dataSchema.parse(saved) }),

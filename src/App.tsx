@@ -12,7 +12,7 @@ import { ResultsTable } from "./ResultsTable";
 import { getAccounts, replaceAccount, type Account, type Plan, type Product, type Provider } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
-import { useStore, useWarning } from "./store";
+import { initialListId, useStore, useWarning } from "./store";
 import { isUngrouped } from "./toVersion5";
 import { useSimulation } from "./useSimulation";
 
@@ -34,8 +34,10 @@ const WARNINGS = {
 const list = new Intl.ListFormat("es-ES");
 
 export function App() {
-  const { products, total, excluded, parameters, ...actions } = useStore();
+  const { products, total, excluded, parameters, initialListId: savedListId, ...actions } = useStore();
   const warning = useWarning();
+  // Only when the page loads: later, a different id comes from a tab with a newer version of the app.
+  const [wasOutdated] = useState(savedListId !== initialListId);
 
   const [dialog, setDialog] = useState<Dialog>(null);
   /** The button that opened the first dialog, because one can open another. */
@@ -82,6 +84,11 @@ export function App() {
   function deleteProduct(id: string) {
     actions.deleteProduct(id);
     closeAndFocus("add");
+  }
+
+  function dismissInitialList() {
+    actions.dismissInitialList();
+    document.getElementById("add")?.focus();
   }
 
   function restoreProducts() {
@@ -191,12 +198,21 @@ export function App() {
             Añadir producto
           </button>
         </div>
-        {products.some(({ id }) => isUngrouped(id) && !excluded.includes(id)) && (
-          <p className="notice">
-            Tu lista es de una versión anterior: suma productos que no se pueden combinar, como los planes de Revolut, y
-            el resultado puede salir demasiado alto. Restaura la lista inicial para tenerlos agrupados; perderás los
-            cambios que hayas hecho en la lista.
-          </p>
+        {wasOutdated && savedListId !== initialListId && (
+          <div className="notice newer-list">
+            <p role="status">
+              Hay una lista inicial más nueva, con productos e intereses actualizados.
+              {products.some(({ id }) => isUngrouped(id) && !excluded.includes(id)) &&
+                " La tuya suma productos que no se pueden combinar, como los planes de Revolut, y el resultado puede salir demasiado alto."}{" "}
+              Restaurarla reemplaza tus cambios en los productos y conserva los datos que has rellenado.
+            </p>
+            <button type="button" onClick={() => setDialog({ kind: "restore" })}>
+              Restaurar lista
+            </button>
+            <button type="button" onClick={dismissInitialList}>
+              Descartar
+            </button>
+          </div>
         )}
         {products.length === 0 ? (
           <p className="notice">No hay productos. Añade uno o restaura la lista inicial.</p>

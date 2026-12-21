@@ -15,7 +15,7 @@ export function About() {
           Puedes editar, añadir o desactivar productos, y restaurar la lista inicial. Algunos datos dependen de ti y
           empiezan en blanco.
         </p>
-        <p>Tu lista se guarda con tu primer cambio. Si la inicial cambia después, restáurala para verlo.</p>
+        <p>Tu lista se guarda con tu primer cambio. Si la inicial cambia después, un aviso te deja restaurarla.</p>
       </div>
       <div>
         <h3>Qué calcula</h3>
