@@ -43,7 +43,7 @@ export function parseEuros(text: string): Parsed {
   return { value: Math.round(value * 100) / 100 };
 }
 
-export function parsePositiveEuros(text: string): Parsed {
+function parsePositiveEuros(text: string): Parsed {
   const parsed = parseEuros(text);
   return parsed.value === 0 ? { error: "Escribe una cantidad mayor que 0" } : parsed;
 }
