@@ -4,7 +4,7 @@
 
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, y reparte tu dinero entre ellos de la forma que da más interés.
 
-Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio.
+Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio. Solo si sugieres un producto tuyo para la lista inicial, su definición va en el enlace que abre el issue en GitHub.
 
 ## Uso
 

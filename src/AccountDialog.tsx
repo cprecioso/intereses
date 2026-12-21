@@ -17,6 +17,7 @@ import { Modal } from "./Modal";
 import { getName } from "./names";
 import { formatPercent, parsePercent } from "./numbers";
 import { hasPlanChoice, type Account, type Plan, type Provider } from "./schemas";
+import { SuggestProduct } from "./SuggestProduct";
 
 interface Props {
   /** Leave out to add a new product. */
@@ -193,6 +194,7 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
                 .
               </p>
             )}
+            {account && <SuggestProduct productId={parent?.provider.id ?? account.id} />}
             <div className="dialog-actions">
               {account && !parent && (
                 <button type="button" className="danger-text" onClick={() => setConfirmingDelete(true)}>

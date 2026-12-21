@@ -58,8 +58,8 @@ export function About() {
         <p>Es una calculadora, no asesoramiento financiero.</p>
         <h3>Privacidad</h3>
         <p>
-          Lo que escribes se guarda solo en este navegador y no se envía a nadie. Si borras los datos del sitio, lo
-          pierdes.
+          Lo que escribes se guarda solo en este navegador y no se envía a nadie, salvo los productos que sugieras en
+          GitHub. Si borras los datos del sitio, lo pierdes.
         </p>
       </div>
     </section>
