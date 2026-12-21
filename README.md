@@ -8,21 +8,13 @@ Todo ocurre en el navegador: los datos se guardan en él, con IndexedDB, y la ap
 
 ## Uso
 
-Con [mise](https://mise.jdx.dev), que instala Node y pnpm y ejecuta los scripts de `package.json`:
+Con [mise](https://mise.jdx.dev), que instala Node, pnpm y las dependencias, y ejecuta los scripts de `package.json`:
 
 ```sh
-mise trust && mise install
-mise deps          # instala las dependencias
-mise run dev       # desarrollo, en http://localhost:3000
-mise run test      # tests
-mise run build     # comprueba los tipos y genera .output/public/
-mise run preview   # sirve el build
-mise run lint      # oxlint, con las reglas de React y de React Compiler
-mise run format    # da formato con Prettier
-mise run check     # lint y formato, sin cambiar nada
+mise trust
+mise run dev    # desarrollo, en http://localhost:3000
+mise tasks      # lista el resto de tareas
 ```
-
-La versión de Node está en `.node-version`, que usan mise y GitHub Actions. Vercel no lee ese archivo, sino `engines.node` en `package.json`: cambia los dos a la vez. La de pnpm está en `packageManager`, en `package.json`.
 
 En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. React Compiler solo se usa para el lint, no en el build.
 
