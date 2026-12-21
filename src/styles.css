@@ -8,6 +8,7 @@
   --control: light-dark(#6f8a84, #76948d);
   --accent: light-dark(#0e6f5c, #45b89d);
   --step: light-dark(#0e6f5c, #2f937b);
+  --idle: light-dark(#cfdcd9, #263d39);
   --on-accent: light-dark(#ffffff, #08201b);
   --danger: light-dark(#a8321a, #ff9b82);
   font-family: "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -190,118 +191,13 @@ button.danger-text {
   font-size: 0.875rem;
 }
 
-/* Staircase: width is money, height is net return */
+/* The chart's colors. The rest of its look comes from the library. */
 
 .staircase {
-  display: flex;
-  gap: 2px;
-}
-
-.step {
-  position: relative;
-  flex: 0 1 0;
-  min-width: 3px;
-  container-type: inline-size;
-}
-
-.step:hover {
-  z-index: 1;
-}
-
-/* Too narrow to read: the tooltip and the table have the details. */
-@container (max-width: 3.75rem) {
-  .step-label,
-  .step-rate {
-    visibility: hidden;
-  }
-}
-
-.step-area {
-  --rate-height: 1.6rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: 9.5rem;
-  border-bottom: 1px solid var(--control);
-}
-
-.step-rate {
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.step-fill {
-  flex: none;
-  height: calc((100% - var(--rate-height)) * var(--share, 0));
-  background: var(--step);
-  border-radius: 4px 4px 0 0;
-}
-
-.step:hover .step-fill:not(.empty) {
-  filter: brightness(1.15);
-}
-
-.step-fill.loss {
-  min-height: 3px;
-  background: var(--danger);
-}
-
-.step-fill.empty {
-  background: none;
-  height: 100%;
-  border: 1px dashed var(--control);
-  border-bottom: 0;
-}
-
-.step-label {
-  padding-top: 0.4rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
-}
-
-.step-label > * {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.step-label strong,
-.tooltip strong {
-  font-weight: 600;
-}
-
-.step-label span {
-  color: var(--ink-soft);
-}
-
-.tooltip {
-  display: none;
-  position: absolute;
-  top: 2rem;
-  left: 0.5rem;
-  width: max-content;
-  max-width: 16rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--page);
-  font-size: 0.875rem;
-  pointer-events: none;
-}
-
-.tooltip > * {
-  display: block;
-}
-
-.step:hover .tooltip {
-  display: block;
-}
-
-.step:nth-child(n + 2):last-child .tooltip {
-  left: auto;
-  right: 0.5rem;
+  --ts-chart-tooltip-background: var(--ink);
+  --ts-chart-tooltip-color: var(--page);
+  --ts-chart-tooltip-border: 0;
+  --ts-chart-tooltip-border-radius: 6px;
 }
 
 .overview .empty {
@@ -582,10 +478,6 @@ fieldset {
 
   .total-interest dd {
     font-size: 1.75rem;
-  }
-
-  .step-area {
-    height: 7rem;
   }
 
   button {

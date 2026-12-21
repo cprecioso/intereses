@@ -18,6 +18,8 @@ mise tasks      # lista el resto de tareas
 
 En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos y el build. [React Compiler](https://react.dev/learn/react-compiler) se usa en el lint, en desarrollo y en el build.
 
+El gráfico está hecho con [TanStack Charts](https://tanstack.com/charts).
+
 Cada push a `main` se publica en Vercel.
 
 ## Cómo se calcula
