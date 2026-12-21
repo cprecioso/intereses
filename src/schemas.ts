@@ -1,69 +1,94 @@
 import * as z from "zod/mini";
 
-const text = z.string().check(z.minLength(1));
-const euros = z.number().check(z.gt(0));
-const eurosOrNone = z.nullable(euros);
-/** Fraction: 0.04 is 4 %. */
-const fraction = z.number().check(z.gte(0), z.lte(1));
-/** Times per year: 1 yearly, 12 monthly, 52 weekly, 365 daily. */
-const periodicity = z.int().check(z.gte(1), z.lte(365));
+// The descriptions go in the JSON Schema that the user can copy. They include the rules that it can't express.
 
-/** Uses the value the user gives to an amount parameter of the same product. */
-const referenceSchema = z.strictObject({ parameter: text });
+const text = z.string().check(z.minLength(1));
+const id = text.check(
+  z.describe(
+    "Distinto de todos los demás, también de los de otros productos. Los datos guardados lo usan: no lo cambies sin motivo",
+  ),
+);
+const euros = z.number().check(z.gt(0), z.describe("En euros"));
+const eurosOrNone = z.nullable(euros);
+const fraction = z.number().check(z.gte(0), z.lte(1), z.describe("En tanto por uno: 0.025 es un 2,5 %"));
+const periodicity = z
+  .int()
+  .check(z.gte(1), z.lte(365), z.describe("Veces al año: 1 anual, 12 mensual, 52 semanal, 365 diaria"));
+
+const referenceSchema = z
+  .strictObject({ parameter: text })
+  .check(
+    z.describe(
+      'La cantidad que el usuario escribe en la tabla. "parameter" es el "id" de uno de los "parameters" de este producto, con "kind": "amount"',
+    ),
+  );
 const referenceError = { error: 'Tiene que ser un número o una referencia, como { "parameter": "id" }' };
 const amount = z.union([euros, referenceSchema], referenceError);
 const amountOrNone = z.nullable(amount);
 
 const amountParameterSchema = z.strictObject({
   kind: z.literal("amount", { error: 'Tiene que ser "amount". Los de tipo "plan" son solo para proveedores' }),
-  id: text,
+  id,
   name: text,
 });
 
 const providerParameterSchema = z.strictObject({
   /** The value of a "plan" one is the id of the plan that the user chooses. */
-  kind: z.enum(["amount", "plan"]),
-  id: text,
+  kind: z
+    .enum(["amount", "plan"])
+    .check(
+      z.describe('"amount": una cantidad. "plan": qué plan se usa, que así lo elige el usuario y no la aplicación'),
+    ),
+  id,
   name: text,
 });
 
-/** Marginal, like tax brackets: applies to the money from here to the next one. */
-const bracketSchema = z.strictObject({
-  from: z.union([z.number().check(z.gte(0)), referenceSchema], referenceError),
-  interest: fraction,
-});
+const bracketSchema = z
+  .strictObject({
+    from: z.union([z.number().check(z.gte(0), z.describe("En euros")), referenceSchema], referenceError),
+    interest: fraction,
+  })
+  .check(z.describe('El interés se aplica solo al dinero desde "from" hasta el siguiente tramo, como en un impuesto'));
 
+const bracketOrder = 'El primer tramo tiene que empezar en 0 y cada "from" ser mayor que el anterior';
 const bracketsSchema = z.array(bracketSchema).check(
   z.minLength(1),
   z.refine((all) => all.every(({ from }, i) => (i === 0 ? from === 0 : all.slice(0, i).every(isBefore(from)))), {
-    error: 'El primer tramo tiene que empezar en 0 y cada "from" ser mayor que el anterior',
+    error: bracketOrder,
   }),
+  z.describe(bracketOrder),
 );
 
-/** The rate as quoted. A TAE has periodicity 1. A TIN has the account's payment periodicity. */
+const ratePeriodicity = 'Tiene que ser 1, si es una TAE, o igual que "paymentPeriodicity", si es un TIN';
 const rateSchema = z.strictObject({
   interest: z.union([fraction, bracketsSchema], {
     error: 'Tiene que ser un número entre 0 y 1, o una lista de tramos con "from" e "interest"',
   }),
-  periodicity,
+  periodicity: periodicity.check(z.describe(ratePeriodicity)),
 });
 
-const feeSchema = z.strictObject({ amount: euros, periodicity });
+const feeSchema = z
+  .strictObject({ amount: euros, periodicity })
+  .check(z.describe('"amount" se paga "periodicity" veces al año'));
 
 const planAccountSchema = z
   .strictObject({
     kind: z.literal("account"),
-    id: text,
+    id,
     name: text,
     rate: rateSchema,
-    /** How often interest is paid, whatever the periodicity of the quoted rate. */
-    paymentPeriodicity: periodicity,
-    /** Tax withheld at every payment (before compounding) or once a year. */
-    taxTiming: z.enum(["payment", "year"]),
-    /** It holds nothing, or at least this. null = no minimum. */
-    min: amountOrNone,
-    /** null = no limit. */
-    max: amountOrNone,
+    paymentPeriodicity: periodicity.check(z.describe("Cuántas veces al año se pagan los intereses: 12 es cada mes")),
+    taxTiming: z
+      .enum(["payment", "year"])
+      .check(
+        z.describe(
+          'Cuándo se pagan los impuestos. "payment": en cada pago de intereses, antes de capitalizar. "year": una vez al año',
+        ),
+      ),
+    min: amountOrNone.check(
+      z.describe('La cuenta no se usa con menos dinero. No puede ser mayor que "max". null = sin mínimo'),
+    ),
+    max: amountOrNone.check(z.describe("null = sin límite")),
     fee: z.nullable(feeSchema),
   })
   .check(
@@ -72,7 +97,7 @@ const planAccountSchema = z
       path: ["min"],
     }),
     z.refine(({ rate, paymentPeriodicity }) => [1, paymentPeriodicity].includes(rate.periodicity), {
-      error: 'Tiene que ser 1, si es una TAE, o igual que "paymentPeriodicity", si es un TIN',
+      error: ratePeriodicity,
       path: ["rate", "periodicity"],
     }),
   );
@@ -80,27 +105,26 @@ const planAccountSchema = z
 const accountSchema = z.safeExtend(planAccountSchema, { parameters: z.optional(z.array(amountParameterSchema)) });
 
 const planSchema = z.strictObject({
-  id: text,
+  id,
   name: text,
-  /** Charged once if any of the accounts holds money. */
-  fee: z.nullable(feeSchema),
-  /** Any of them can be used. */
-  accounts: z.array(planAccountSchema).check(z.minLength(1)),
+  fee: z.nullable(feeSchema).check(z.describe("Se paga una sola vez si alguna de las cuentas tiene dinero")),
+  accounts: z.array(planAccountSchema).check(z.minLength(1), z.describe("Se pueden usar varias a la vez")),
 });
 
+const onePlanParameter = 'Solo puede haber uno de tipo "plan"';
 const providerSchema = z.strictObject({
   kind: z.literal("provider"),
-  id: text,
+  id,
   name: text,
   parameters: z.optional(
     z.array(providerParameterSchema).check(
       z.refine((all) => all.filter(({ kind }) => kind === "plan").length <= 1, {
-        error: 'Solo puede haber uno de tipo "plan"',
+        error: onePlanParameter,
       }),
+      z.describe(onePlanParameter),
     ),
   ),
-  /** At most one can be used. */
-  plans: z.array(planSchema).check(z.minLength(1)),
+  plans: z.array(planSchema).check(z.minLength(1), z.describe("Se usa uno como mucho")),
 });
 
 const uncheckedProductSchema = z.discriminatedUnion("kind", [accountSchema, providerSchema], {
@@ -109,6 +133,9 @@ const uncheckedProductSchema = z.discriminatedUnion("kind", [accountSchema, prov
 
 export const productSchema = uncheckedProductSchema.check(
   z.superRefine((product, { addIssue }) => findParameterErrors(product).forEach((error) => addIssue(error))),
+  z.describe(
+    'Una cuenta o depósito, o un proveedor con planes. Todos los "parameters" con "kind": "amount" tienen que usarse en alguna cantidad, con { "parameter": "id" }',
+  ),
 );
 
 export const dataSchema = z.object({

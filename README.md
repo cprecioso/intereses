@@ -31,7 +31,7 @@ Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada p
 - Una cuenta puede tener un mínimo y un máximo.
 - Lo que depende de cada persona es un parámetro del producto (`parameters`), y se rellena en la tabla. Puede ser una cantidad (`"kind": "amount"`), que se usa con `{ "parameter": "id" }` en lugar del número de un mínimo, un máximo o el inicio de un tramo, o el plan de un proveedor (`"kind": "plan"`), que entonces lo eliges tú y no la aplicación. No tienen valor por defecto: mientras falta uno, las cuentas que lo necesitan no reciben dinero.
 
-Los formularios cambian los valores. Para cambiar la estructura (añadir o quitar planes, cuentas de un plan, tramos o parámetros), se edita el JSON del producto desde su formulario.
+Los formularios cambian los valores. Para cambiar la estructura (añadir o quitar planes, cuentas de un plan, tramos o parámetros), se edita el JSON del producto desde su formulario. Ahí también puedes copiar su JSON Schema, para un editor o un asistente de IA.
 
 ## Cómo se calcula
 
