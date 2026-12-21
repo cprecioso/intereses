@@ -24,7 +24,6 @@ auto_infer = ["node"]
 description = "Lint, format and type check, without changing files"
 depends = ["lint", "format:check", "typecheck"]
 
-# Not a package.json script: mise adds `--` to those, and `tsc` rejects it.
 [tasks.typecheck]
 description = "tsc"
 run = "pnpm exec tsc"
