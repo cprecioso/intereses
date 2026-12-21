@@ -4,7 +4,7 @@
 
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, los ordena y reparte tu dinero entre ellos, de mejor a peor.
 
-Todo ocurre en el navegador: los datos se guardan en él, con IndexedDB, y la aplicación no los envía a ningún sitio.
+Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio.
 
 ## Uso
 
@@ -30,4 +30,4 @@ Cada push a `main` se publica en Vercel.
 
 - Se guardan los productos, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
-- Si los datos no se pueden leer, la aplicación avisa, no los toca y funciona con la lista inicial, sin guardar los cambios. Si un cambio no se puede guardar, avisa y lo deshace.
+- Si los datos no se pueden leer, la aplicación avisa, no los toca y funciona con la lista inicial, sin guardar los cambios. Si un cambio no se puede guardar, avisa y no lo aplica.

@@ -16,8 +16,8 @@ import {
 interface Props {
   /** Leave out to add a new product. */
   product?: Product;
-  /** Resolves to false if it couldn't be saved. */
-  onSave: (values: FormValues) => Promise<boolean>;
+  /** Returns false if it couldn't be saved. */
+  onSave: (values: FormValues) => boolean;
   onDelete: (id: string) => void;
   onClose: () => void;
 }
@@ -33,10 +33,10 @@ export function ProductDialog({ product, onSave, onDelete, onClose }: Props) {
   const errors: FormErrors = submitted && "errors" in parsed ? parsed.errors : {};
   const set = (changes: Partial<ProductForm>) => setForm({ ...form, ...changes });
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if ("values" in parsed) {
-      setSaveFailed(!(await onSave(parsed.values)));
+      setSaveFailed(!onSave(parsed.values));
       return;
     }
     setSubmitted(true);

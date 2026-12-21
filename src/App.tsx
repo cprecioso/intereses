@@ -1,72 +1,71 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { simulate, type Product } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { initialProducts } from "./initialProducts";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
+import { isInitialList, writeData, type Data } from "./savedData";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
-import { isInitialList, SETTINGS_ID, type Settings, type Store } from "./store";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
-export function App({ store }: { store: Store }) {
-  const { data: products } = useLiveQuery((q) =>
-    q.from({ product: store.products }).orderBy(({ product }) => product.position),
-  );
-  const { data: settings } = useLiveQuery((q) => q.from({ settings: store.settings }).findOne());
-  const { total, taxRate } = settings!;
+interface Props {
+  initialData: Data;
+  /** False if the saved data couldn't be read: the app works, but it leaves that data alone. */
+  canSave: boolean;
+}
+
+export function App({ initialData, canSave }: Props) {
+  const [data, setData] = useState(initialData);
+  const { products, total, taxRate } = data;
 
   const [saveFailed, setSaveFailed] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
   const simulation = useMemo(() => simulate(products, total, taxRate), [products, total, taxRate]);
 
-  /** Changes show at once. If they can't be stored, the collection undoes them. */
-  async function save(write: () => Promise<unknown>): Promise<boolean> {
-    requestPersistence();
-    let saved = true;
+  /** Returns false, and changes nothing, if it can't be saved. */
+  function save(changes: Partial<Data>): boolean {
+    const newData = { ...data, ...changes };
     try {
-      await write();
+      if (canSave) {
+        writeData(newData);
+        requestPersistence();
+      }
     } catch (error) {
       console.error(error);
-      saved = false;
+      setSaveFailed(true);
+      return false;
     }
-    setSaveFailed(!saved);
-    return saved;
+    setData(newData);
+    setSaveFailed(false);
+    return true;
   }
 
-  function saveSettings(changes: Partial<Settings>) {
-    return save(() =>
-      store.settings.update(SETTINGS_ID, (draft) => void Object.assign(draft, changes)).when("settled"),
-    );
+  function updateProduct(id: string, changes: Partial<Product>) {
+    return save({ products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)) });
   }
 
-  function toggle(id: string) {
-    return save(() => store.products.update(id, (draft) => void (draft.active = !draft.active)).when("settled"));
-  }
-
-  async function saveProduct(values: FormValues): Promise<boolean> {
+  function saveProduct(values: FormValues): boolean {
     const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const saved = await save(() =>
-      (dialog?.kind === "edit"
-        ? store.products.update(id, (draft) => void Object.assign(draft, values))
-        : store.products.insert({ ...values, id, active: true, position: (products.at(-1)?.position ?? -1) + 1 })
-      ).when("settled"),
-    );
+    const saved =
+      dialog?.kind === "edit"
+        ? updateProduct(id, values)
+        : save({ products: [...products, { ...values, id, active: true }] });
     if (saved) closeAndFocus(`edit-${id}`);
     return saved;
   }
 
-  async function deleteProduct(id: string) {
-    await save(() => store.products.delete(id).when("settled"));
+  function deleteProduct(id: string) {
+    save({ products: products.filter((product) => product.id !== id) });
     closeAndFocus("add");
   }
 
-  async function restoreProducts() {
-    await save(() => store.restoreProducts());
+  function restoreProducts() {
+    save({ products: initialProducts });
     closeAndFocus("add");
   }
 
@@ -92,7 +91,7 @@ export function App({ store }: { store: Store }) {
             unit="€"
             value={total}
             parse={parseOptionalEuros}
-            onChange={(value) => saveSettings({ total: value })}
+            onChange={(value) => save({ total: value })}
           />
           <SettingField
             label="Impuestos"
@@ -100,7 +99,7 @@ export function App({ store }: { store: Store }) {
             value={taxRate}
             scale={100}
             parse={parsePercent}
-            onChange={(value) => saveSettings({ taxRate: value })}
+            onChange={(value) => save({ taxRate: value })}
           />
         </div>
         {total === null ? (
@@ -134,7 +133,7 @@ export function App({ store }: { store: Store }) {
             )}
           </>
         )}
-        {store.failed && (
+        {!canSave && (
           <p className="notice" role="alert">
             No se han podido leer los datos guardados en este navegador. Puedes usar la aplicación, pero los cambios no
             se guardarán.
@@ -142,7 +141,7 @@ export function App({ store }: { store: Store }) {
         )}
         {saveFailed && (
           <p className="notice" role="alert">
-            El último cambio no se ha podido guardar y se ha deshecho. Vuelve a intentarlo o recarga la página.
+            El último cambio no se ha podido guardar y no se ha aplicado. Vuelve a intentarlo o recarga la página.
           </p>
         )}
       </section>
@@ -163,7 +162,7 @@ export function App({ store }: { store: Store }) {
           <ResultsTable
             simulation={simulation}
             showAmounts={total !== null}
-            onToggle={toggle}
+            onToggle={(product) => updateProduct(product.id, { active: !product.active })}
             onEdit={(product) => setDialog({ kind: "edit", product })}
           />
         )}

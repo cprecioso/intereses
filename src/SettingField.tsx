@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { formatNumber, type Parsed } from "./numbers";
 
 interface Props<T extends number | null> {
@@ -16,16 +16,8 @@ const format = (value: number | null, scale: number) => (value === null ? "" : f
 /** Applies each valid value as it is typed. While the text is invalid, the last valid value stays. */
 export function SettingField<T extends number | null>({ label, unit, value, scale = 1, parse, onChange }: Props<T>) {
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(() => format(value, scale));
   const [error, setError] = useState<string>();
-
-  // The value can also change from another tab.
-  useEffect(() => {
-    if (document.activeElement === input.current) return;
-    setText(format(value, scale));
-    setError(undefined);
-  }, [value, scale]);
 
   return (
     <div className="setting">
@@ -33,7 +25,6 @@ export function SettingField<T extends number | null>({ label, unit, value, scal
       <div className="setting-input">
         <input
           id={id}
-          ref={input}
           type="text"
           inputMode="decimal"
           autoComplete="off"
@@ -50,7 +41,7 @@ export function SettingField<T extends number | null>({ label, unit, value, scal
           onBlur={() => {
             const parsed = parse(text);
             setError(parsed.error);
-            if (parsed.value !== undefined) setText(format(parsed.value, scale));
+            if (parsed.value !== undefined) setText(format(value, scale));
           }}
         />
         <span aria-hidden="true">{unit}</span>

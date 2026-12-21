@@ -12,7 +12,6 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@tanstack/react-db": "^0.5.12",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,26 +1,25 @@
-import { Suspense, use } from "react";
+import { Suspense, use, useState } from "react";
 import { browser } from "react-dom";
 import { App } from "./App";
-import { initialStore, savedStore, type Store } from "./store";
+import { initialData, readData } from "./savedData";
 
 export function Page() {
-  // Outside the boundary, so the browser waits with the server's HTML instead of rendering the fallback.
-  const store = use(savedStore);
   return (
     <Suspense
       fallback={
-        // A change made before the saved data is ready would be lost.
+        // Only in the server's HTML. A change made before the app starts would be lost.
         <div inert>
-          <App store={initialStore} />
+          <App initialData={initialData} canSave />
         </div>
       }
     >
-      <SavedApp store={store} />
+      <SavedApp />
     </Suspense>
   );
 }
 
-function SavedApp({ store }: { store: Store }) {
-  use(browser("The saved data is in IndexedDB"));
-  return <App store={store} />;
+function SavedApp() {
+  use(browser("The saved data is in localStorage"));
+  const [data] = useState(readData);
+  return <App initialData={data ?? initialData} canSave={data !== null} />;
 }
