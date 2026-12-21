@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // "react" also brings the hooks rules and the React Compiler checks (react/refs, react/purity...).
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    // React recommends these two as well, but oxlint keeps them out of "correctness".
+    "react/rules-of-hooks": "error",
+    "react/unsupported-syntax": "error"
+  }
+}

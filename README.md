@@ -8,15 +8,15 @@ Todo ocurre en el navegador: los datos se guardan en él, con IndexedDB, y la ap
 
 ## Uso
 
-Necesita Node 22.12 o posterior.
+Con [mise](https://mise.jdx.dev), que instala Node, pnpm y las dependencias, y ejecuta los scripts de `package.json`:
 
 ```sh
-npm install
-npm run dev      # desarrollo, en http://localhost:5173
-npm test         # tests
-npm run build    # comprueba los tipos y genera dist/
-npm run preview  # sirve dist/
+mise trust
+mise run dev    # desarrollo, en http://localhost:5173
+mise tasks      # lista el resto de tareas
 ```
+
+En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. React Compiler solo se usa para el lint, no en el build.
 
 Cada push a `main` se publica en Vercel.
 

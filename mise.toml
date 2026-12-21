@@ -1,0 +1,29 @@
+min_version = "2026.12.6"
+
+monorepo_root = true
+
+[settings]
+experimental = true # for `deps`
+lockfile = true
+idiomatic_version_file_enable_tools = ["node", "pnpm"]
+
+[monorepo]
+config_roots = ["."]
+lockfile = true
+
+[tools]
+# The versions are in .node-version and package.json (`packageManager`).
+
+[deps.pnpm]
+auto = true
+
+[settings.task]
+auto_infer = ["node"]
+
+[tasks.check]
+description = "Lint, format and type check, without changing files"
+depends = ["lint", "format:check", "typecheck"]
+
+[tasks.typecheck]
+description = "tsc"
+run = "pnpm exec tsc"

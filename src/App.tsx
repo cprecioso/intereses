@@ -40,7 +40,9 @@ export function App({ store }: { store: Store }) {
   }
 
   function saveSettings(changes: Partial<Settings>) {
-    return save(() => store.settings.update(SETTINGS_ID, (draft) => void Object.assign(draft, changes)).when("settled"));
+    return save(() =>
+      store.settings.update(SETTINGS_ID, (draft) => void Object.assign(draft, changes)).when("settled"),
+    );
   }
 
   function toggle(id: string) {

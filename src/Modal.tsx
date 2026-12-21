@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 
 interface Props {
   titleId: string;
   onClose: () => void;
-  children: (close: () => void) => ReactNode;
+  /** Gets the click handler for the buttons that close the dialog. */
+  children: (close: (event: MouseEvent<HTMLElement>) => void) => ReactNode;
 }
 
 /** Native modal dialog: it traps the focus, closes with Esc and gives the focus back. */
@@ -23,7 +24,12 @@ export function Modal({ titleId, onClose, children }: Props) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {children(() => ref.current?.close())}
+      {children(closeDialog)}
     </dialog>
   );
+}
+
+/** Closes the innermost dialog that contains the button. */
+function closeDialog(event: MouseEvent<HTMLElement>) {
+  event.currentTarget.closest("dialog")?.close();
 }

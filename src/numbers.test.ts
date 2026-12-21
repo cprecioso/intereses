@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { formatEuros, formatNumber, formatPercent, parseEuros, parseNumber, parseOptionalEuros, parsePercent, parsePositiveEuros } from "./numbers";
+import {
+  formatEuros,
+  formatNumber,
+  formatPercent,
+  parseEuros,
+  parseNumber,
+  parseOptionalEuros,
+  parsePercent,
+  parsePositiveEuros,
+} from "./numbers";
 
 test.each([
   ["10000", 10_000],

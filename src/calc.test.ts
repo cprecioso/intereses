@@ -94,10 +94,7 @@ describe("allocation", () => {
 
   test("a partly filled product pays its whole fee", () => {
     const { results, interest } = simulate(
-      [
-        product({ id: "first", rate: 0.05, max: 9_000 }),
-        product({ id: "fee", rate: 0.04, max: 8_000, monthlyFee: 5 }),
-      ],
+      [product({ id: "first", rate: 0.05, max: 9_000 }), product({ id: "fee", rate: 0.04, max: 8_000, monthlyFee: 5 })],
       10_000,
       0,
     );
