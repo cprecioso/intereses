@@ -2,7 +2,7 @@
 
 **[Abrir la aplicación](https://intereses-zeta.vercel.app)**
 
-Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, los ordena y reparte tu dinero entre ellos, de mejor a peor.
+Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, y reparte tu dinero entre ellos de la forma que da más interés.
 
 Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio.
 
@@ -24,9 +24,10 @@ Cada push a `main` se publica en Vercel.
 
 ## Cómo se calcula
 
-- **TAE final**: rentabilidad neta de un producto si recibe todo el dinero que admite (el total o su máximo, lo que sea menor). Decide el orden; los empates siguen el orden de la lista. Si no has escrito el total, supone que llenas cada producto hasta su máximo.
+- **TAE tras impuestos**: rentabilidad de un producto después de impuestos, sin descontar la comisión. Decide el orden de la tabla; los empates siguen el orden de la lista.
 - **Impuestos**: el mismo tipo para todos. En cada producto se pagan una vez al año o en cada pago de intereses, antes de capitalizar.
-- **Interés neto**: se calcula con el dinero que recibe de verdad cada producto y la comisión entera. Un producto sin dinero no cuesta nada.
+- **Interés neto**: lo que da el dinero que recibe cada producto, después de impuestos y de la comisión entera. Un producto sin dinero no cuesta nada.
+- **Reparto**: el que da más interés neto en total entre los productos activados. Pagar o no cada comisión es una decisión de sí o no, así que se resuelve como un problema de programación lineal entera mixta, en un Web Worker para no bloquear la página. Solo queda dinero sin repartir si ningún producto mejora el resultado. Si hay varios repartos igual de buenos, se prescinde de los productos que están más abajo en la lista.
 
 ## Datos guardados
 

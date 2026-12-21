@@ -63,8 +63,7 @@ h2 {
   clip-path: inset(50%);
 }
 
-.error,
-.negative {
+.error {
   color: var(--danger);
 }
 
@@ -193,6 +192,11 @@ button.danger-text {
   --ts-chart-tooltip-border-radius: 6px;
 }
 
+/* Keeps the place of the amounts until the first ones arrive. */
+.waiting :is(.totals, .amount, .interest) {
+  visibility: hidden;
+}
+
 .overview .empty {
   grid-column: auto;
   max-width: 34rem;
@@ -262,6 +266,10 @@ tfoot tr {
   white-space: nowrap;
 }
 
+thead .number {
+  white-space: normal;
+}
+
 .name {
   font-weight: 500;
 }
@@ -275,12 +283,12 @@ tfoot tr {
 }
 
 .detail,
-.off :is(.name, .final),
+.off :is(.name, .net-rate),
 tbody tr:not(.funded) :is(.amount, .interest) {
   color: var(--ink-soft);
 }
 
-.final,
+.net-rate,
 .funded :is(.name, .amount, .interest),
 tfoot :is(th, td) {
   font-weight: 600;
@@ -514,7 +522,7 @@ fieldset {
   tbody tr {
     grid-template-areas:
       "name name toggle"
-      "final amount interest"
+      "net-rate amount interest"
       "tae tin max"
       "fee fee edit";
   }
@@ -526,8 +534,8 @@ fieldset {
     grid-area: toggle;
     justify-self: end;
   }
-  .final {
-    grid-area: final;
+  .net-rate {
+    grid-area: net-rate;
   }
   .amount {
     grid-area: amount;
@@ -549,7 +557,7 @@ fieldset {
   .detail:nth-child(5) {
     grid-area: max;
   }
-  .detail:nth-child(6) {
+  .detail:nth-child(7) {
     grid-area: fee;
   }
 

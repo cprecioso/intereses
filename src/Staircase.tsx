@@ -8,6 +8,8 @@ import { useMemo } from "react";
 import type { Simulation } from "./calc";
 import { formatEuros, formatPercent } from "./numbers";
 
+export const CHART_HEIGHT = 260;
+
 interface Props {
   simulation: Simulation;
   total: number;
@@ -45,7 +47,7 @@ export function Staircase({ simulation, total }: Props) {
     <Chart
       className="staircase"
       definition={definition}
-      height={260}
+      height={CHART_HEIGHT}
       ariaLabel="Reparto del dinero"
       ariaDescription={description}
     />
@@ -83,7 +85,8 @@ function describe({ name, amount, rate }: Step): string {
 
 function defineSteps(steps: Step[], total: number) {
   const rates = steps.map((step) => step.rate ?? 0);
-  const best = Math.max(0, ...rates);
+  // If no product gets money, any height will do for the unallocated block.
+  const best = Math.max(0, ...rates) || 0.01;
   // A fee on very little money can lose many times the amount. Cutting that short keeps the rest visible.
   const worst = Math.max(Math.min(0, ...rates), best > 0 ? -best / 2 : -Infinity);
   const height = ({ rate }: Step) => (rate === null ? best : Math.max(rate, worst));

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { simulate } from "./calc";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
@@ -7,8 +6,9 @@ import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
 import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
-import { Staircase } from "./Staircase";
+import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { useStore, useWarning } from "./store";
+import { useSimulation } from "./useSimulation";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
@@ -25,7 +25,9 @@ export function App() {
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
-  const simulation = useMemo(() => simulate(products, total, taxRate), [products, total, taxRate]);
+  const { simulation, lastSplit, status } = useSimulation(products, total, taxRate);
+  // Until the first split arrives, its place stays empty.
+  const waiting = total !== null && lastSplit === null;
 
   function saveProduct(values: FormValues) {
     const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -56,7 +58,7 @@ export function App() {
   }, [dialog]);
 
   return (
-    <main>
+    <main className={waiting ? "waiting" : undefined}>
       <h1>Intereses</h1>
 
       <section className="overview" aria-label="Resumen">
@@ -78,10 +80,7 @@ export function App() {
           />
         </div>
         {total === null ? (
-          <p className="empty">
-            Escribe tu dinero total para ver cómo repartirlo y cuánto ganarías al año. De momento, los productos se
-            ordenan como si llenaras cada uno hasta su máximo.
-          </p>
+          <p className="empty">Escribe tu dinero total para ver cómo repartirlo y cuánto ganarías al año.</p>
         ) : (
           <>
             <dl className="totals">
@@ -98,12 +97,36 @@ export function App() {
                 <dd>{formatEuros(simulation.unallocated)}</dd>
               </div>
             </dl>
-            <Staircase simulation={simulation} total={total} />
+            {lastSplit === null ? (
+              <div style={{ height: CHART_HEIGHT }} />
+            ) : (
+              <Staircase simulation={lastSplit} total={lastSplit.total ?? total} />
+            )}
             {simulation.unallocated > 0 && (
               <p className="notice">
                 {products.some((p) => p.active)
-                  ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: los productos activados no admiten más.`
+                  ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: ${
+                      simulation.results.some((r) => r.skipped)
+                        ? "ningún producto activado te daría más interés neto con ese dinero"
+                        : "los productos activados no admiten más"
+                    }.`
                   : "No hay ningún producto activado. Activa alguno para repartir el dinero."}
+              </p>
+            )}
+            {!simulation.optimal && (
+              <p className="notice">
+                No se ha podido comprobar que este sea el mejor reparto: puede que exista uno mejor.
+              </p>
+            )}
+            {status === "slow" && (
+              <p className="notice" role="status">
+                Buscando el mejor reparto. Hay muchas combinaciones de comisiones parecidas, así que puede tardar.
+                {!waiting && " Mientras tanto, ves el reparto anterior."}
+              </p>
+            )}
+            {status === "failed" && (
+              <p className="notice" role="alert">
+                No se ha podido calcular el reparto. Recarga la página para volver a intentarlo.
               </p>
             )}
           </>
@@ -135,9 +158,9 @@ export function App() {
           />
         )}
         <p className="footnote">
-          La TAE final es lo que rinde un producto en un año, después de impuestos y comisiones,{" "}
-          {total === null ? "si lo llenas hasta su máximo" : "con todo el dinero tuyo que admite"}. El dinero se reparte
-          de mayor a menor TAE final entre los productos activados.
+          Los productos se ordenan por su TAE tras impuestos, que no descuenta la comisión.
+          {total !== null &&
+            " El interés neto sí la descuenta: se paga entera si el producto recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
         </p>
       </section>
 
