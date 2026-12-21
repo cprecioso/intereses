@@ -1,5 +1,5 @@
 import { formatNumber, parseEuros, parseNumber, parseOptionalEuros, parsePercent, type Parsed } from "./numbers";
-import type { Account, Fee, Provider } from "./schemas";
+import type { Account, Amount, Fee, Provider } from "./schemas";
 
 /** By field: `rate0` is the rate of the first bracket. */
 export type FormErrors = Partial<Record<string, string>>;
@@ -11,16 +11,20 @@ export interface FeeForm {
   periodicity: string;
 }
 
+/** A reference to a parameter can't be edited in the form. */
+export type AmountForm = string | Exclude<Amount, number>;
+
 export interface AccountForm {
   name: string;
   rateType: "TAE" | "TIN";
   /** Just one, from 0, if the account has a single rate. */
-  brackets: { from: string; rate: string }[];
+  brackets: { from: AmountForm; rate: string }[];
   paymentPeriodicity: string;
-  min: string;
-  max: string;
+  min: AmountForm;
+  max: AmountForm;
   fee: FeeForm;
   taxTiming: Account["taxTiming"];
+  parameters?: Account["parameters"];
 }
 
 export type AccountValues = Omit<Account, "id">;
@@ -43,25 +47,30 @@ export const emptyAccountForm: AccountForm = {
 
 const formatOptional = (value: number | null) => (value === null ? "" : formatNumber(value));
 
+const toAmountForm = (amount: Amount | null): AmountForm =>
+  typeof amount === "object" && amount ? amount : formatOptional(amount);
+
 const toFeeForm = (fee: Fee | null): FeeForm => ({
   amount: formatOptional(fee && fee.amount),
   periodicity: formatNumber(fee?.periodicity ?? 12),
 });
 
-export function toAccountForm({ name, rate, paymentPeriodicity, min, max, fee, taxTiming }: Account): AccountForm {
+export function toAccountForm(account: Account): AccountForm {
+  const { name, rate, paymentPeriodicity, min, max, fee, taxTiming, parameters } = account;
   const brackets = typeof rate.interest === "number" ? [{ from: 0, interest: rate.interest }] : rate.interest;
   return {
     name,
     rateType: rate.periodicity === 1 ? "TAE" : "TIN",
     brackets: brackets.map(({ from, interest }) => ({
-      from: formatNumber(from),
+      from: toAmountForm(from),
       rate: formatNumber(interest * 100),
     })),
     paymentPeriodicity: formatNumber(paymentPeriodicity),
-    min: formatOptional(min),
-    max: formatOptional(max),
+    min: toAmountForm(min),
+    max: toAmountForm(max),
     fee: toFeeForm(fee),
     taxTiming,
+    parameters,
   };
 }
 
@@ -86,29 +95,33 @@ function createReader() {
     if (error !== undefined) errors[key] = error;
     return value as T;
   };
+  const readAmount = <T>(key: string, amount: AmountForm, parse: (text: string) => Parsed<T>) =>
+    typeof amount === "string" ? read(key, parse(amount)) : amount;
   const readFee = (key: string, { amount, periodicity }: FeeForm): Fee | null => {
     const parsed = parseEuros(amount.trim() === "" ? "0" : amount);
     if (parsed.value === 0) return null;
     return { amount: read(key, parsed), periodicity: read(`${key}Periodicity`, parsePeriodicity(periodicity)) };
   };
   const finish = <T>(values: T): FormResult<T> => (Object.keys(errors).length > 0 ? { errors } : { values });
-  return { errors, read, readFee, finish };
+  return { errors, read, readAmount, readFee, finish };
 }
 
 export function parseAccountForm(form: AccountForm): FormResult<AccountValues> {
-  const { errors, read, readFee, finish } = createReader();
+  const { errors, read, readAmount, readFee, finish } = createReader();
   const name = read("name", parseName(form.name));
   const brackets = form.brackets.map(({ from, rate }, i) => ({
-    from: i === 0 ? 0 : read(`from${i}`, parseEuros(from)),
+    from: i === 0 ? 0 : readAmount(`from${i}`, from, parseEuros),
     interest: read(`rate${i}`, parsePercent(rate)),
   }));
   brackets.forEach(({ from }, i) => {
-    if (i > 0 && from <= brackets[i - 1].from) errors[`from${i}`] = "Tiene que ser mayor que en el tramo anterior";
+    const isAfter = (before: Amount) => typeof from !== "number" || typeof before !== "number" || from > before;
+    if (!brackets.slice(0, i).every((before) => isAfter(before.from)))
+      errors[`from${i}`] = "Tiene que ser mayor que en el tramo anterior";
   });
   const paymentPeriodicity = read("paymentPeriodicity", parsePeriodicity(form.paymentPeriodicity));
-  const min = read("min", parseOptionalEuros(form.min));
-  const max = read("max", parseOptionalEuros(form.max));
-  if (min && max && min > max) errors.min = "No puede ser mayor que el máximo";
+  const min = readAmount("min", form.min, parseOptionalEuros);
+  const max = readAmount("max", form.max, parseOptionalEuros);
+  if (typeof min === "number" && typeof max === "number" && min > max) errors.min = "No puede ser mayor que el máximo";
   return finish({
     kind: "account",
     name,
@@ -121,6 +134,7 @@ export function parseAccountForm(form: AccountForm): FormResult<AccountValues> {
     min,
     max,
     fee: readFee("fee", form.fee),
+    parameters: form.parameters,
   });
 }
 

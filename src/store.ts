@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import initialProductsJson from "./initialProducts.json";
-import { dataSchema, getIds, type Account, type Data, type Product } from "./schemas";
+import { dataSchema, getIds, mapAccounts, type Account, type Data, type Product } from "./schemas";
 import { toVersion5 } from "./toVersion5";
 
 interface State extends Data {
@@ -15,17 +15,22 @@ interface State extends Data {
   restoreProducts: () => void;
   setTotal: (total: number | null) => void;
   setTaxRate: (taxRate: number) => void;
+  setParameter: (id: string, value: number | string | null) => void;
 }
 
 // B100 Save is also listed with a TAE of 3 %, which contradicts its TIN. The TIN is the one to use.
 const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
 const name = "intereses";
-const version = 5;
+const version = 6;
 
-const withoutStaleIds = ({ products, excluded }: Pick<Data, "products" | "excluded">) => {
+const withoutStaleIds = ({ products, excluded, parameters }: Pick<Data, "products" | "excluded" | "parameters">) => {
   const ids = products.flatMap(getIds);
-  return { products, excluded: excluded.filter((id) => ids.includes(id)) };
+  const current = Object.entries(parameters).filter(
+    // A text is the id of a plan.
+    ([id, value]) => ids.includes(id) && (typeof value !== "string" || ids.includes(value)),
+  );
+  return { products, excluded: excluded.filter((id) => ids.includes(id)), parameters: Object.fromEntries(current) };
 };
 
 /** Why the changes aren't being saved. */
@@ -67,27 +72,19 @@ export const useStore = create<State>()(
       total: null,
       taxRate: 0.19,
       excluded: [],
+      parameters: {},
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
       replaceProduct: (id, product) =>
-        set(({ products, excluded }) =>
-          withoutStaleIds({ products: products.map((old) => (old.id === id ? product : old)), excluded }),
+        set(({ products, ...state }) =>
+          withoutStaleIds({ ...state, products: products.map((old) => (old.id === id ? product : old)) }),
         ),
-      updateAccount: (account) => {
-        const update = (old: Account) => (old.id === account.id ? account : old);
+      updateAccount: (account) =>
         set(({ products }) => ({
-          products: products.map((product) =>
-            product.kind === "account"
-              ? update(product)
-              : {
-                  ...product,
-                  plans: product.plans.map((plan) => ({ ...plan, accounts: plan.accounts.map(update) })),
-                },
-          ),
-        }));
-      },
+          products: products.map((product) => mapAccounts(product, (old) => (old.id === account.id ? account : old))),
+        })),
       deleteProduct: (id) =>
-        set(({ products, excluded }) =>
-          withoutStaleIds({ products: products.filter((product) => product.id !== id), excluded }),
+        set(({ products, ...state }) =>
+          withoutStaleIds({ ...state, products: products.filter((product) => product.id !== id) }),
         ),
       toggle: (...ids) =>
         set(({ excluded }) => ({
@@ -95,9 +92,11 @@ export const useStore = create<State>()(
             ? excluded.filter((id) => !ids.includes(id))
             : [...excluded, ids[0]],
         })),
-      restoreProducts: () => set({ products: initialProducts, excluded: [] }),
+      restoreProducts: () =>
+        set(({ parameters }) => withoutStaleIds({ products: initialProducts, excluded: [], parameters })),
       setTotal: (total) => set({ total }),
       setTaxRate: (taxRate) => set({ taxRate }),
+      setParameter: (id, value) => set(({ parameters }) => ({ parameters: { ...parameters, [id]: value } })),
     }),
     {
       name,
@@ -111,8 +110,7 @@ export const useStore = create<State>()(
           const inactive = state.products.filter((product: any) => product.active === false);
           state.excluded = inactive.map((product: any) => product.id);
         }
-        if (savedVersion < 5) return toVersion5(state);
-        return state;
+        return { ...(savedVersion < 5 ? toVersion5(state) : state), parameters: {} };
       },
       merge: (saved, current) => (saved === undefined ? current : { ...current, ...dataSchema.parse(saved) }),
       onRehydrateStorage: () => (_state, error) => {

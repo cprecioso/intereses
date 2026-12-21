@@ -294,6 +294,45 @@ thead .number {
   color: var(--ink-soft);
 }
 
+.parameters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  margin-block: 0.35rem;
+  font-weight: 400;
+}
+
+.parameters label {
+  font-size: 0.875rem;
+}
+
+.parameters .setting-input {
+  width: fit-content;
+  font-size: 1rem;
+}
+
+.parameters .setting input {
+  width: 7rem;
+}
+
+.parameters select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: none;
+}
+
+.parameters option {
+  background: var(--surface);
+}
+
+.parameters p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .level-1 .name {
   padding-left: 1.75rem;
 }

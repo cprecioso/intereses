@@ -29,19 +29,20 @@ Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada p
 - El interés puede ser uno solo o por tramos, como los de un impuesto: cada tipo se aplica solo al dinero de su tramo.
 - La comisión puede ser de una cuenta o de un plan. La de un plan se paga una vez, tenga las cuentas que tenga.
 - Una cuenta puede tener un mínimo y un máximo.
+- Lo que depende de cada persona es un parámetro del producto (`parameters`), y se rellena en la tabla. Puede ser una cantidad (`"kind": "amount"`), que se usa con `{ "parameter": "id" }` en lugar del número de un mínimo, un máximo o el inicio de un tramo, o el plan de un proveedor (`"kind": "plan"`), que entonces lo eliges tú y no la aplicación. No tienen valor por defecto: mientras falta uno, las cuentas que lo necesitan no reciben dinero.
 
-Los formularios cambian los valores. Para cambiar la estructura (añadir o quitar planes, cuentas de un plan o tramos), se edita el JSON del producto desde su formulario.
+Los formularios cambian los valores. Para cambiar la estructura (añadir o quitar planes, cuentas de un plan, tramos o parámetros), se edita el JSON del producto desde su formulario.
 
 ## Cómo se calcula
 
-- **TAE tras impuestos**: rentabilidad de un producto después de impuestos, sin descontar la comisión. Decide el orden de la tabla, con la cuenta que más rinde de cada producto (si tiene tramos, llena hasta su máximo); los empates siguen el orden de la lista.
+- **TAE tras impuestos**: rentabilidad de un producto después de impuestos, sin descontar la comisión. Decide el orden de la tabla, con la cuenta que más rinde de cada producto (si tiene tramos, llena hasta su máximo, o su tipo más alto si faltan datos para saberlo); los empates siguen el orden de la lista.
 - **Impuestos**: el mismo tipo para todos. En cada producto se pagan una vez al año o en cada pago de intereses, antes de capitalizar.
 - **Interés neto**: lo que da el dinero que recibe cada producto, después de impuestos y de la comisión entera. Un producto sin dinero no cuesta nada.
 - **Reparto**: el que da más interés neto en total entre los productos activados. Elegir plan, pagar una comisión, llegar a un mínimo o llenar un tramo para pasar al siguiente son decisiones de sí o no, así que se resuelve como un problema de programación lineal entera mixta, en un Web Worker para no bloquear la página. Solo queda dinero sin repartir si ningún producto mejora el resultado. Si hay varios repartos igual de buenos, se prescinde de los productos que están más abajo en la lista.
 
 ## Datos guardados
 
-- Se guardan los productos, cuáles has desactivado, enteros o solo un plan o una cuenta (todos empiezan activados), el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
+- Se guardan los productos, cuáles has desactivado, enteros o solo un plan o una cuenta (todos empiezan activados), los valores de sus parámetros, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
 - Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.
-- Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar hasta que restauras la lista inicial. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.
+- Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que restauras la lista inicial. Restaurarla no borra los valores que has escrito en la tabla. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.

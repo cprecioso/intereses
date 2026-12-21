@@ -17,10 +17,14 @@
     "kind": "provider",
     "id": "b100-health-planes",
     "name": "B100 Health",
+    "parameters": [
+      { "kind": "plan", "id": "b100-health-plan", "name": "Uso de la tarjeta" },
+      { "kind": "amount", "id": "b100-health-max", "name": "Máximo de la Cuenta Health" }
+    ],
     "plans": [
       {
         "id": "b100-health-con-condiciones",
-        "name": "Con condiciones (si las cumples)",
+        "name": "Usando tarjeta",
         "fee": null,
         "accounts": [
           {
@@ -34,14 +38,14 @@
             "paymentPeriodicity": 12,
             "taxTiming": "year",
             "min": null,
-            "max": 17000,
+            "max": { "parameter": "b100-health-max" },
             "fee": null
           }
         ]
       },
       {
         "id": "b100-health-sin-condiciones",
-        "name": "Sin condiciones",
+        "name": "Sin usar tarjeta",
         "fee": null,
         "accounts": [
           {
@@ -55,7 +59,7 @@
             "paymentPeriodicity": 12,
             "taxTiming": "year",
             "min": null,
-            "max": 17000,
+            "max": { "parameter": "b100-health-max" },
             "fee": null
           }
         ]
@@ -66,6 +70,7 @@
     "kind": "account",
     "id": "bunq",
     "name": "bunq",
+    "parameters": [{ "kind": "amount", "id": "bunq-threshold", "name": "Inicio del último tramo" }],
     "rate": {
       "interest": [
         {
@@ -77,7 +82,7 @@
           "interest": 0.0151
         },
         {
-          "from": 40000,
+          "from": { "parameter": "bunq-threshold" },
           "interest": 0.0311
         }
       ],

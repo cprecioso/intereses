@@ -1,6 +1,8 @@
 import type { AccountResult, ProductResult, Share, Simulation } from "./calc";
 import { formatEuros, formatNumber, formatPercent, formatPercentRange } from "./numbers";
-import type { Account, Plan, Provider } from "./schemas";
+import { ParameterFields } from "./ParameterFields";
+import { getExcluded, hasPlanChoice } from "./parameters";
+import type { Account, Amount, Plan, Provider } from "./schemas";
 import { useStore } from "./store";
 
 interface Handlers {
@@ -122,6 +124,7 @@ function ProductRows({ result, showAmounts, onEditAccount, onEditProvider }: Pro
             share={{ ...planResult, skipped: planResult.skipped ?? only?.skipped ?? null }}
             yearlyFee={yearlyFee + (only?.yearlyFee ?? 0)}
             isPlan
+            hasSwitch={!hasPlanChoice(provider)}
             showAmounts={showAmounts}
             onEdit={() => (only ? onEditAccount(only.account, { provider, plan }) : onEditProvider(provider))}
           />,
@@ -162,7 +165,10 @@ function ProviderRow({ provider, chosen, showAmounts, onEdit }: ProviderRowProps
       </td>
       <th role="rowheader" scope="row" className="name" colSpan={showAmounts ? 8 : 6}>
         {provider.name}
-        <small>{chosen ? `Plan elegido: ${chosen.name}` : "Se usa un plan como mucho"}</small>
+        {!hasPlanChoice(provider) && (
+          <small>{chosen ? `Plan elegido: ${chosen.name}` : "Se usa un plan como mucho"}</small>
+        )}
+        <ParameterFields productId={provider.id} />
       </th>
       <td role="cell" className="edit">
         <EditButton id={provider.id} name={provider.name} onClick={() => onEdit(provider)} />
@@ -186,6 +192,8 @@ interface RowProps {
   share: Share;
   yearlyFee?: number;
   isPlan?: boolean;
+  /** False if the user chooses the plan in the provider's row. */
+  hasSwitch?: boolean;
   showAmounts: boolean;
   onEdit: () => void;
 }
@@ -201,24 +209,26 @@ function Row({
   share,
   yearlyFee,
   isPlan = false,
+  hasSwitch = true,
   showAmounts,
   onEdit,
 }: RowProps) {
-  const checked = useStore(({ excluded }) => !ids.some((id) => excluded.includes(id)));
-  const parentActive = useStore(({ excluded }) => !parentIds.some((id) => excluded.includes(id)));
+  const checked = useStore((state) => !ids.some((id) => getExcluded(state).includes(id)));
+  const parentActive = useStore((state) => !parentIds.some((id) => getExcluded(state).includes(id)));
   const { allocated, interest } = share;
   const state = allocated > 0 ? "funded" : checked && parentActive ? "" : "off";
   const note = explain(share, isPlan, yearlyFee, account?.account);
   return (
     <tr role="row" className={`level-${level} ${state}`}>
       <td role="cell" className="toggle">
-        <Toggle ids={ids} name={fullName} checked={checked} disabled={!parentActive} />
+        {hasSwitch && <Toggle ids={ids} name={fullName} checked={checked} disabled={!parentActive} />}
       </td>
       <th role="rowheader" scope="row" className="name">
         {name}
         {detail && <small>{detail}</small>}
         {account && account.brackets.length > 1 && <Brackets {...account} />}
         {note && <small>{note}</small>}
+        {level === 0 && <ParameterFields productId={ids[0]} />}
       </th>
       <td role="cell" className="number detail" data-label="TAE">
         {account && formatRates(account.brackets.map(({ tae }) => tae))}
@@ -229,8 +239,8 @@ function Row({
       <td role="cell" className="number detail" data-label="Máximo">
         {account && (
           <>
-            {account.account.max === null ? "Sin límite" : formatEuros(account.account.max)}
-            {account.account.min !== null && <small>Mín. {formatEuros(account.account.min)}</small>}
+            {account.account.max === null ? "Sin límite" : formatAmount(account.account.max)}
+            {account.account.min !== null && <small>Mín. {formatAmount(account.account.min)}</small>}
           </>
         )}
       </td>
@@ -292,15 +302,21 @@ function Brackets({ account, brackets }: AccountResult) {
     <small>
       Por tramos ({account.rate.periodicity === 1 ? "TAE" : "TIN"}):{" "}
       {brackets
-        .map(({ from, size, tae, tin }, i) => {
+        .map(({ tae, tin }, i) => {
           const rate = formatPercent(account.rate.periodicity === 1 ? tae : tin);
-          return i === brackets.length - 1 ? `${rate} a partir de ahí` : `${rate} hasta ${formatNumber(from + size)} €`;
+          return i === brackets.length - 1
+            ? `${rate} a partir de ahí`
+            : `${rate} hasta ${formatEnd(brackets[i + 1].from)}`;
         })
         .join("; ")}
       .
     </small>
   );
 }
+
+const formatAmount = (amount: Amount) => (typeof amount === "number" ? formatEuros(amount) : "Falta");
+
+const formatEnd = (amount: Amount) => (typeof amount === "number" ? `${formatNumber(amount)} €` : "el dato que falta");
 
 function formatRates(rates: number[]): string {
   return formatPercentRange(Math.min(...rates), Math.max(...rates));

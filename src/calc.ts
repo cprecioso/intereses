@@ -1,5 +1,5 @@
 import { allocate, interestUsing, isDecision, roundToCents, type Option, type PlanOption } from "./allocate";
-import type { Account, Fee, Plan, Product, Provider } from "./schemas";
+import { getAccounts, type Account, type Amount, type Fee, type Plan, type Product, type Provider } from "./schemas";
 
 /** What an account or a plan gets. */
 export interface Share {
@@ -27,8 +27,8 @@ export interface Split {
 }
 
 export interface BracketRates {
-  from: number;
-  /** Euros that fit. Infinity = no limit. */
+  from: Amount;
+  /** Euros that fit. Infinity = no limit. NaN = it depends on a value that is missing. */
   size: number;
   tae: number;
   tin: number;
@@ -76,14 +76,12 @@ export function toTin(tae: number, periodicity: number): number {
 
 /** The accounts that the user hasn't turned off, by themselves or with their plan or provider. */
 export function getActiveAccounts(products: Product[], excluded: string[]) {
-  const accounts = products.flatMap((product): { account: Account; plan: Plan | null; ids: string[] }[] =>
-    product.kind === "account"
-      ? [{ account: product, plan: null, ids: [product.id] }]
-      : product.plans.flatMap((plan) =>
-          plan.accounts.map((account) => ({ account, plan, ids: [product.id, plan.id, account.id] })),
-        ),
-  );
-  return accounts.filter(({ ids }) => !ids.some((id) => excluded.includes(id)));
+  return products
+    .flatMap(getAccounts)
+    .filter(
+      ({ account, parent }) =>
+        ![account.id, parent?.plan.id, parent?.provider.id].some((id) => id !== undefined && excluded.includes(id)),
+    );
 }
 
 /** Can take long with many similar fees, so it runs in a worker. */
@@ -94,11 +92,11 @@ export function splitMoney(products: Product[], total: number | null, taxRate: n
   const planOptions = products.flatMap((product): PlanOption[] =>
     product.kind === "provider" ? product.plans.map(({ fee }) => ({ provider: product.id, fee: perYear(fee) })) : [],
   );
-  const options = accounts.map(({ account, plan }): Option => ({
+  const options = accounts.map(({ account, parent }): Option => ({
     brackets: getBrackets(account, taxRate).map(({ size, netRate }) => ({ size, rate: netRate })),
-    min: account.min ?? 0,
+    min: toNumber(account.min ?? 0),
     fee: perYear(account.fee),
-    plan: plan && plans.indexOf(plan),
+    plan: parent ? plans.indexOf(parent.plan) : null,
   }));
   const { amounts, interest, optimal } = allocate(options, planOptions, total);
   const allocated = roundToCents(amounts.reduce((sum, amount) => sum + amount, 0));
@@ -128,9 +126,9 @@ export function splitMoney(products: Product[], total: number | null, taxRate: n
       skipped: allocated > 0 ? null : whySkipped(indexes, total),
     };
   });
-  accounts.forEach(({ account, plan }, i) => {
+  accounts.forEach(({ account, parent }, i) => {
     // If its plan isn't used, the plan says why.
-    const canBeSkipped = plan ? shares[plan.id].allocated > 0 : true;
+    const canBeSkipped = parent ? shares[parent.plan.id].allocated > 0 : true;
     shares[account.id] = {
       allocated: amounts[i],
       interest: amounts[i] > 0 ? gross[i] - options[i].fee : 0,
@@ -176,11 +174,12 @@ function getBestRate(result: ProductResult): number {
   return Math.max(...accounts.map(({ brackets }) => getFullRate(brackets)));
 }
 
-/** What an account yields when it's full, before fees. */
+/** What an account yields when it's full, before fees. If a missing value decides it, its highest rate. */
 function getFullRate(brackets: BracketRates[]): number {
   const last = brackets[brackets.length - 1];
   if (last.size === Infinity || brackets.length === 1) return last.netRate;
-  const max = last.from + last.size;
+  const max = toNumber(last.from) + last.size;
+  if (brackets.some(({ size }) => Number.isNaN(size))) return Math.max(...brackets.map(({ netRate }) => netRate));
   return brackets.reduce((sum, { size, netRate }) => sum + (size / max) * netRate, 0);
 }
 
@@ -197,19 +196,22 @@ function perYear(fee: Fee | null): number {
   return fee ? fee.amount * fee.periodicity : 0;
 }
 
+/** A reference is still there only if its value is missing. */
+const toNumber = (amount: Amount) => (typeof amount === "number" ? amount : NaN);
+
 function getBrackets(account: Account, taxRate: number): BracketRates[] {
   const { rate, paymentPeriodicity, taxTiming } = account;
-  const max = account.max ?? Infinity;
+  const max = toNumber(account.max ?? Infinity);
   const brackets = typeof rate.interest === "number" ? [{ from: 0, interest: rate.interest }] : rate.interest;
   return brackets
-    .filter(({ from }) => from < max)
+    .filter(({ from }) => !(toNumber(from) >= max))
     .map(({ from, interest }, i) => {
       const tae = toTae(interest, rate.periodicity);
       const tin = toTin(tae, paymentPeriodicity);
       const netRate = taxTiming === "payment" ? toTae(tin * (1 - taxRate), paymentPeriodicity) : tae * (1 - taxRate);
       return {
         from,
-        size: Math.min(brackets[i + 1]?.from ?? Infinity, max) - from,
+        size: Math.min(toNumber(brackets[i + 1]?.from ?? Infinity), max) - toNumber(from),
         tae,
         tin,
         // Drops floating-point noise, so that equal returns count as a tie.
