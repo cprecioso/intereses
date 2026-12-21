@@ -1,7 +1,20 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { nitro } from "nitro/vite";
+import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [react()],
-  test: { include: ["src/**/*.test.ts"] },
+  plugins: [
+    nitro({
+      static: true,
+      prerender: { routes: ["/"], failOnError: true },
+    }),
+    react({ compiler: true }),
+  ],
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: { input: "./src/entry-client.tsx" },
+      },
+    },
+  },
 });

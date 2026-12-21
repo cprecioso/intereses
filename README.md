@@ -4,7 +4,7 @@
 
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, los ordena y reparte tu dinero entre ellos, de mejor a peor.
 
-Todo ocurre en el navegador: los datos se guardan en él, con IndexedDB, y la aplicación no los envía a ningún sitio.
+Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio.
 
 ## Uso
 
@@ -12,23 +12,15 @@ Con [mise](https://mise.jdx.dev), que instala Node, pnpm y las dependencias, y e
 
 ```sh
 mise trust
-mise run dev    # desarrollo, en http://localhost:5173
+mise run dev    # desarrollo, en http://localhost:3000
 mise tasks      # lista el resto de tareas
 ```
 
-En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. React Compiler solo se usa para el lint, no en el build.
+En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos y el build. [React Compiler](https://react.dev/learn/react-compiler) se usa en el lint, en desarrollo y en el build.
+
+El gráfico está hecho con [TanStack Charts](https://tanstack.com/charts).
 
 Cada push a `main` se publica en Vercel.
-
-## Código
-
-- `src/calc.ts`: el cálculo, en funciones puras.
-- `src/initialProducts.ts`: la lista inicial de productos.
-- `src/numbers.ts`: lectura y formato de números en español.
-- `src/productForm.ts`: validación del editor.
-- `src/store.ts`: los datos guardados en IndexedDB, con [TanStack DB](https://tanstack.com/db).
-- `src/Staircase.tsx`: el gráfico, con [TanStack Charts](https://tanstack.com/charts).
-- El resto son componentes de React.
 
 ## Cómo se calcula
 
@@ -40,5 +32,4 @@ Cada push a `main` se publica en Vercel.
 
 - Se guardan los productos, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
-- Si había datos de la primera versión, que usaba `localStorage`, se importan una vez.
-- Si los datos no se pueden leer, la aplicación avisa y no los toca. Si un cambio no se puede guardar, avisa y lo deshace.
+- Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.

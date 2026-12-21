@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { simulate, type Product } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -7,84 +6,49 @@ import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
+import { isInitialList, type Data } from "./savedData";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
-import { isInitialList, SETTINGS_ID, withPositions, type Settings, type Store } from "./store";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
-export function App({ store }: { store: Store }) {
-  // Only our own fields. The store also adds `$synced` and others, which would change `products` again after
-  // each save and cut the chart's transition short.
-  const { data: products } = useLiveQuery((q) =>
-    q
-      .from({ product: store.products })
-      .orderBy(({ product }) => product.position)
-      .select(({ product }) => ({
-        id: product.id,
-        name: product.name,
-        active: product.active,
-        rateType: product.rateType,
-        rate: product.rate,
-        paymentsPerYear: product.paymentsPerYear,
-        max: product.max,
-        monthlyFee: product.monthlyFee,
-        yearlyFee: product.yearlyFee,
-        taxTiming: product.taxTiming,
-        position: product.position,
-      })),
-  );
-  const { data: settings } = useLiveQuery((q) => q.from({ settings: store.settings }).findOne());
-  const { total, taxRate } = settings!;
+interface Props {
+  data: Data;
+  setData: (data: Data) => void;
+  /** False if the browser doesn't let the app save: the changes last until the page is closed. */
+  isPersistent: boolean;
+}
 
-  const [saveFailed, setSaveFailed] = useState(false);
+export function App({ data, setData, isPersistent }: Props) {
+  const { products, total, taxRate } = data;
+
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
   const simulation = useMemo(() => simulate(products, total, taxRate), [products, total, taxRate]);
 
-  /** Changes show at once. If they can't be stored, the collection undoes them. */
-  async function save(write: () => Promise<unknown>): Promise<boolean> {
+  function save(changes: Partial<Data>) {
     requestPersistence();
-    let saved = true;
-    try {
-      await write();
-    } catch (error) {
-      console.error(error);
-      saved = false;
-    }
-    setSaveFailed(!saved);
-    return saved;
+    setData({ ...data, ...changes });
   }
 
-  function saveSettings(changes: Partial<Settings>) {
-    return save(() =>
-      store.settings.update(SETTINGS_ID, (draft) => void Object.assign(draft, changes)).when("settled"),
-    );
+  function updateProduct(id: string, changes: Partial<Product>) {
+    save({ products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)) });
   }
 
-  function toggle(id: string) {
-    return save(() => store.products.update(id, (draft) => void (draft.active = !draft.active)).when("settled"));
-  }
-
-  async function saveProduct(values: FormValues): Promise<boolean> {
+  function saveProduct(values: FormValues) {
     const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const saved = await save(() =>
-      (dialog?.kind === "edit"
-        ? store.products.update(id, (draft) => void Object.assign(draft, values))
-        : store.products.insert({ ...values, id, active: true, position: (products.at(-1)?.position ?? -1) + 1 })
-      ).when("settled"),
-    );
-    if (saved) closeAndFocus(`edit-${id}`);
-    return saved;
+    if (dialog?.kind === "edit") updateProduct(id, values);
+    else save({ products: [...products, { ...values, id, active: true }] });
+    closeAndFocus(`edit-${id}`);
   }
 
-  async function deleteProduct(id: string) {
-    await save(() => store.products.delete(id).when("settled"));
+  function deleteProduct(id: string) {
+    save({ products: products.filter((product) => product.id !== id) });
     closeAndFocus("add");
   }
 
-  async function restoreProducts() {
-    await save(() => store.products.utils.importData(withPositions(initialProducts)));
+  function restoreProducts() {
+    save({ products: initialProducts });
     closeAndFocus("add");
   }
 
@@ -110,7 +74,7 @@ export function App({ store }: { store: Store }) {
             unit="€"
             value={total}
             parse={parseOptionalEuros}
-            onChange={(value) => saveSettings({ total: value })}
+            onChange={(value) => save({ total: value })}
           />
           <SettingField
             label="Impuestos"
@@ -118,7 +82,7 @@ export function App({ store }: { store: Store }) {
             value={taxRate}
             scale={100}
             parse={parsePercent}
-            onChange={(value) => saveSettings({ taxRate: value })}
+            onChange={(value) => save({ taxRate: value })}
           />
         </div>
         {total === null ? (
@@ -152,9 +116,10 @@ export function App({ store }: { store: Store }) {
             )}
           </>
         )}
-        {saveFailed && (
+        {!isPersistent && (
           <p className="notice" role="alert">
-            El último cambio no se ha podido guardar y se ha deshecho. Vuelve a intentarlo o recarga la página.
+            Este navegador no permite guardar los datos. Puedes usar la aplicación, pero perderás los cambios al cerrar
+            la página.
           </p>
         )}
       </section>
@@ -175,7 +140,7 @@ export function App({ store }: { store: Store }) {
           <ResultsTable
             simulation={simulation}
             showAmounts={total !== null}
-            onToggle={toggle}
+            onToggle={(product) => updateProduct(product.id, { active: !product.active })}
             onEdit={(product) => setDialog({ kind: "edit", product })}
           />
         )}

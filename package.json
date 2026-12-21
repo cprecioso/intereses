@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "vitest run",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "oxlint",
@@ -14,20 +13,20 @@
   },
   "dependencies": {
     "@tanstack/charts": "^1.5.0",
-    "@tanstack/react-db": "^0.5.12",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "use-local-storage-state": "^20.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "fake-indexeddb": "^6.2.9",
+    "nitro": "3.0.261211-rc",
+    "oxc-transform-react": "^0.156.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",
-    "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.3"
   },
   "packageManager": "pnpm@12.29.0",
   "engines": {
