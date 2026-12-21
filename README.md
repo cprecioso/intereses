@@ -1,5 +1,7 @@
 # Intereses
 
+**[Abrir la aplicación](https://intereses-zeta.vercel.app)**
+
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, los ordena y reparte tu dinero entre ellos, de mejor a peor.
 
 Todo ocurre en el navegador: los datos se guardan en él, con IndexedDB, y la aplicación no los envía a ningún sitio.
@@ -15,6 +17,8 @@ npm test         # tests
 npm run build    # comprueba los tipos y genera dist/
 npm run preview  # sirve dist/
 ```
+
+Cada push a `main` se publica en Vercel.
 
 ## Código
 
