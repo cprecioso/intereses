@@ -1,7 +1,7 @@
-import { Suspense, use, useState } from "react";
+import { Suspense, use } from "react";
 import { browser } from "react-dom";
 import { App } from "./App";
-import { initialData, readData } from "./savedData";
+import { initialData, useSavedData } from "./savedData";
 
 export function Page() {
   return (
@@ -9,7 +9,7 @@ export function Page() {
       fallback={
         // Only in the server's HTML. A change made before the app starts would be lost.
         <div inert>
-          <App initialData={initialData} canSave />
+          <App data={initialData} setData={() => {}} isPersistent />
         </div>
       }
     >
@@ -20,6 +20,6 @@ export function Page() {
 
 function SavedApp() {
   use(browser("The saved data is in localStorage"));
-  const [data] = useState(readData);
-  return <App initialData={data ?? initialData} canSave={data !== null} />;
+  const [data, setData, { isPersistent }] = useSavedData();
+  return <App data={data} setData={setData} isPersistent={isPersistent} />;
 }

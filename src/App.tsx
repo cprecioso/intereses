@@ -6,57 +6,40 @@ import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
-import { isInitialList, writeData, type Data } from "./savedData";
+import { isInitialList, type Data } from "./savedData";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
 interface Props {
-  initialData: Data;
-  /** False if the saved data couldn't be read: the app works, but it leaves that data alone. */
-  canSave: boolean;
+  data: Data;
+  setData: (data: Data) => void;
+  /** False if the browser doesn't let the app save: the changes last until the page is closed. */
+  isPersistent: boolean;
 }
 
-export function App({ initialData, canSave }: Props) {
-  const [data, setData] = useState(initialData);
+export function App({ data, setData, isPersistent }: Props) {
   const { products, total, taxRate } = data;
 
-  const [saveFailed, setSaveFailed] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
   const simulation = useMemo(() => simulate(products, total, taxRate), [products, total, taxRate]);
 
-  /** Returns false, and changes nothing, if it can't be saved. */
-  function save(changes: Partial<Data>): boolean {
-    const newData = { ...data, ...changes };
-    try {
-      if (canSave) {
-        writeData(newData);
-        requestPersistence();
-      }
-    } catch (error) {
-      console.error(error);
-      setSaveFailed(true);
-      return false;
-    }
-    setData(newData);
-    setSaveFailed(false);
-    return true;
+  function save(changes: Partial<Data>) {
+    requestPersistence();
+    setData({ ...data, ...changes });
   }
 
   function updateProduct(id: string, changes: Partial<Product>) {
-    return save({ products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)) });
+    save({ products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)) });
   }
 
-  function saveProduct(values: FormValues): boolean {
+  function saveProduct(values: FormValues) {
     const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const saved =
-      dialog?.kind === "edit"
-        ? updateProduct(id, values)
-        : save({ products: [...products, { ...values, id, active: true }] });
-    if (saved) closeAndFocus(`edit-${id}`);
-    return saved;
+    if (dialog?.kind === "edit") updateProduct(id, values);
+    else save({ products: [...products, { ...values, id, active: true }] });
+    closeAndFocus(`edit-${id}`);
   }
 
   function deleteProduct(id: string) {
@@ -133,15 +116,10 @@ export function App({ initialData, canSave }: Props) {
             )}
           </>
         )}
-        {!canSave && (
+        {!isPersistent && (
           <p className="notice" role="alert">
-            No se han podido leer los datos guardados en este navegador. Puedes usar la aplicación, pero los cambios no
-            se guardarán.
-          </p>
-        )}
-        {saveFailed && (
-          <p className="notice" role="alert">
-            El último cambio no se ha podido guardar y no se ha aplicado. Vuelve a intentarlo o recarga la página.
+            Este navegador no permite guardar los datos. Puedes usar la aplicación, pero perderás los cambios al cerrar
+            la página.
           </p>
         )}
       </section>

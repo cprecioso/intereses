@@ -16,8 +16,7 @@ import {
 interface Props {
   /** Leave out to add a new product. */
   product?: Product;
-  /** Returns false if it couldn't be saved. */
-  onSave: (values: FormValues) => boolean;
+  onSave: (values: FormValues) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
 }
@@ -26,7 +25,6 @@ export function ProductDialog({ product, onSave, onDelete, onClose }: Props) {
   const id = useId();
   const [form, setForm] = useState(() => (product ? toForm(product) : emptyForm));
   const [submitted, setSubmitted] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const parsed = parseForm(form);
@@ -36,7 +34,7 @@ export function ProductDialog({ product, onSave, onDelete, onClose }: Props) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if ("values" in parsed) {
-      setSaveFailed(!onSave(parsed.values));
+      onSave(parsed.values);
       return;
     }
     setSubmitted(true);
@@ -102,11 +100,6 @@ export function ProductDialog({ product, onSave, onDelete, onClose }: Props) {
                 En cada pago de intereses
               </label>
             </fieldset>
-            {saveFailed && (
-              <p className="error" role="alert">
-                No se ha podido guardar. Vuelve a intentarlo.
-              </p>
-            )}
             <div className="dialog-actions">
               {product && (
                 <button type="button" className="danger-text" onClick={() => setConfirmingDelete(true)}>

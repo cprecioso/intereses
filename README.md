@@ -30,4 +30,4 @@ Cada push a `main` se publica en Vercel.
 
 - Se guardan los productos, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
-- Si los datos no se pueden leer, la aplicación avisa, no los toca y funciona con la lista inicial, sin guardar los cambios. Si un cambio no se puede guardar, avisa y no lo aplica.
+- Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.

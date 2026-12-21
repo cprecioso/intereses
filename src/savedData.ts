@@ -1,3 +1,4 @@
+import useLocalStorageState from "use-local-storage-state";
 import type { Product } from "./calc";
 import { initialProducts } from "./initialProducts";
 
@@ -9,27 +10,20 @@ export interface Data {
   taxRate: number;
 }
 
-const KEY = "intereses";
-
 export const initialData: Data = { products: initialProducts, total: null, taxRate: 0.19 };
 
-/** Returns null if there is data that can't be read, or if the browser blocks it. */
-export function readData(): Data | null {
-  try {
-    const text = localStorage.getItem(KEY);
-    if (text === null) return initialData;
+const serializer = {
+  stringify: JSON.stringify,
+  /** If this throws, the hook uses the initial data. */
+  parse(text: string): Data {
     const data: unknown = JSON.parse(text);
-    if (isData(data)) return data;
-    throw new Error("The saved data has an unknown format");
-  } catch (error) {
-    console.error(error);
-    return null;
-  }
-}
+    if (!isData(data)) throw new Error("The saved data has an unknown format");
+    return data;
+  },
+};
 
-/** Throws if it can't be saved. */
-export function writeData(data: Data) {
-  localStorage.setItem(KEY, JSON.stringify(data));
+export function useSavedData() {
+  return useLocalStorageState<Data>("intereses", { defaultValue: initialData, serializer });
 }
 
 export function isInitialList(products: Product[]): boolean {
