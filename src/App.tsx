@@ -1,6 +1,6 @@
 import { useLiveQuery } from "@tanstack/react-db";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { simulate, type Product } from "./calc";
+import { useEffect, useRef, useState } from "react";
+import type { Product } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { initialProducts } from "./initialProducts";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
@@ -10,6 +10,7 @@ import { ResultsTable } from "./ResultsTable";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
 import { isInitialList, SETTINGS_ID, withPositions, type Settings, type Store } from "./store";
+import { useSimulation } from "./useSimulation";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
@@ -23,7 +24,9 @@ export function App({ store }: { store: Store }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
-  const simulation = useMemo(() => simulate(products, total, taxRate), [products, total, taxRate]);
+  const { simulation, status } = useSimulation(products, total, taxRate);
+  // Until the first split arrives, its place stays empty.
+  const waiting = total !== null && simulation.total === null;
 
   /** Changes show at once. If they can't be stored, the collection undoes them. */
   async function save(write: () => Promise<unknown>): Promise<boolean> {
@@ -83,7 +86,7 @@ export function App({ store }: { store: Store }) {
   }, [dialog]);
 
   return (
-    <main>
+    <main className={waiting ? "waiting" : undefined}>
       <h1>Intereses</h1>
 
       <section className="overview" aria-label="Resumen">
@@ -122,7 +125,7 @@ export function App({ store }: { store: Store }) {
                 <dd>{formatEuros(simulation.unallocated)}</dd>
               </div>
             </dl>
-            <Staircase simulation={simulation} total={total} />
+            <Staircase simulation={simulation} total={simulation.total ?? total} />
             {simulation.unallocated > 0 && (
               <p className="notice">
                 {products.some((p) => p.active)
@@ -136,7 +139,18 @@ export function App({ store }: { store: Store }) {
             )}
             {!simulation.optimal && (
               <p className="notice">
-                Hay demasiadas combinaciones de comisiones para comprobarlas todas: puede que exista un reparto mejor.
+                No se ha podido comprobar que este sea el mejor reparto: puede que exista uno mejor.
+              </p>
+            )}
+            {status === "slow" && (
+              <p className="notice" role="status">
+                Buscando el mejor reparto. Hay muchas combinaciones de comisiones parecidas, así que puede tardar.
+                {!waiting && " Mientras tanto, ves el reparto anterior."}
+              </p>
+            )}
+            {status === "failed" && (
+              <p className="notice" role="alert">
+                No se ha podido calcular el reparto. Recarga la página para volver a intentarlo.
               </p>
             )}
           </>

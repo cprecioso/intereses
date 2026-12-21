@@ -25,7 +25,7 @@ Cada push a `main` se publica en Vercel.
 - **TAE tras impuestos**: rentabilidad de un producto después de impuestos, sin descontar la comisión. Decide el orden de la tabla; los empates siguen el orden de la lista.
 - **Impuestos**: el mismo tipo para todos. En cada producto se pagan una vez al año o en cada pago de intereses, antes de capitalizar.
 - **Interés neto**: lo que da el dinero que recibe cada producto, después de impuestos y de la comisión entera. Un producto sin dinero no cuesta nada.
-- **Reparto**: el que da más interés neto en total entre los productos activados. Pagar o no cada comisión es una decisión de sí o no, así que se resuelve como un problema de programación lineal entera mixta. Solo queda dinero sin repartir si ningún producto mejora el resultado. Si hay varios repartos igual de buenos, se prescinde de los productos que están más abajo en la lista.
+- **Reparto**: el que da más interés neto en total entre los productos activados. Pagar o no cada comisión es una decisión de sí o no, así que se resuelve como un problema de programación lineal entera mixta, en un Web Worker para no bloquear la página. Solo queda dinero sin repartir si ningún producto mejora el resultado. Si hay varios repartos igual de buenos, se prescinde de los productos que están más abajo en la lista.
 
 ## Datos guardados
 

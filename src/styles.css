@@ -196,6 +196,15 @@ button.danger-text {
   gap: 2px;
 }
 
+/* Keeps the place of the amounts until the first ones arrive. */
+.waiting :is(.totals, .staircase, .amount, .interest) {
+  visibility: hidden;
+}
+
+.waiting .staircase {
+  min-height: 12.25rem;
+}
+
 .step {
   position: relative;
   flex: 0 1 0;
@@ -589,6 +598,10 @@ fieldset {
 
   .step-area {
     height: 7rem;
+  }
+
+  .waiting .staircase {
+    min-height: 9.75rem;
   }
 
   button {

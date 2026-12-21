@@ -15,7 +15,7 @@ interface Allocation {
   amounts: number[];
   /** Yearly euros, after fees. */
   interest: number;
-  /** False if the solver gave up, so there may be something better. */
+  /** False if the solver failed, so there may be something better. */
   optimal: boolean;
 }
 
@@ -67,7 +67,10 @@ function findBest(options: Option[], usable: boolean[], total: number): Allocati
     }
   });
 
-  const solution = solve({ direction: "maximize", objective: "interest", constraints, variables, binaries });
+  const solution = solve(
+    { direction: "maximize", objective: "interest", constraints, variables, binaries },
+    { maxIterations: Infinity },
+  );
   const chosen = new Set(solution.variables.map(([name]) => name));
   return fill(
     options,
