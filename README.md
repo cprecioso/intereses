@@ -35,14 +35,14 @@ Los formularios cambian los valores. Para cambiar la estructura (añadir o quita
 
 ## Cómo se calcula
 
-- **TAE tras impuestos**: rentabilidad de un producto después de impuestos, sin descontar la comisión. Decide el orden de la tabla, con la cuenta que más rinde de cada producto (si tiene tramos, llena hasta su máximo, o su tipo más alto si faltan datos para saberlo); los empates siguen el orden de la lista.
+- **TAE neta**: rentabilidad de un producto después de impuestos, sin descontar la comisión. Decide el orden de la tabla, en la que cada cuenta es una fila, sea o no de un plan. Si tiene tramos, es la media del dinero que recibe o, si no recibe, la de su máximo. Las cuentas a las que les falta un dato para saberla van primero, y los empates siguen el orden de la lista. Si el plan lo eliges tú, el proveedor es una sola fila hasta que lo elijas, y después solo salen las cuentas de ese plan.
 - **Impuestos**: el mismo tipo para todos. En cada producto se pagan una vez al año o en cada pago de intereses, antes de capitalizar.
-- **Interés neto**: lo que da el dinero que recibe cada producto, después de impuestos y de la comisión entera. Un producto sin dinero no cuesta nada.
+- **Interés neto**: lo que da el dinero después de impuestos. En cada fila es antes de comisiones, porque la de un plan es de todas sus cuentas; el total las descuenta enteras, una vez cada una. Un producto sin dinero no cuesta nada.
 - **Reparto**: el que da más interés neto en total entre los productos activados. Elegir plan, pagar una comisión, llegar a un mínimo o llenar un tramo para pasar al siguiente son decisiones de sí o no, así que se resuelve como un problema de programación lineal entera mixta, en un Web Worker para no bloquear la página. Solo queda dinero sin repartir si ningún producto mejora el resultado. Si hay varios repartos igual de buenos, se prescinde de los productos que están más abajo en la lista.
 
 ## Datos guardados
 
-- Se guardan los productos, cuáles has desactivado, enteros o solo un plan o una cuenta (todos empiezan activados), los valores de sus parámetros, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
+- Se guardan los productos, qué cuentas has desactivado (todas empiezan activadas), los valores de los parámetros, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
 - Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.
 - Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que restauras la lista inicial. Restaurarla no borra los valores que has escrito en la tabla. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.

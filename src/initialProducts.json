@@ -192,10 +192,11 @@
     "kind": "provider",
     "id": "myinvestor-depositos",
     "name": "MyInvestor depósitos",
+    "parameters": [{ "kind": "plan", "id": "myinvestor-cartera", "name": "Cartera automatizada de al menos 150 €" }],
     "plans": [
       {
         "id": "myinvestor-con-cartera",
-        "name": "Con cartera automatizada (desde 150 €)",
+        "name": "Con cartera",
         "fee": null,
         "accounts": [
           {
@@ -258,7 +259,7 @@
       },
       {
         "id": "myinvestor-sin-cartera",
-        "name": "Sin cartera automatizada",
+        "name": "Sin cartera",
         "fee": null,
         "accounts": [
           {

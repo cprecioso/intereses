@@ -138,6 +138,9 @@ interface ProductAccount {
   parent?: { provider: Provider; plan: Plan };
 }
 
+/** True if the user chooses the plan, and not the app. */
+export const hasPlanChoice = (product: Product) => product.parameters?.some(({ kind }) => kind === "plan") ?? false;
+
 export function getAccounts(product: Product): ProductAccount[] {
   return product.kind === "account"
     ? [{ account: product }]

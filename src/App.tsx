@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AccountDialog } from "./AccountDialog";
 import type { AccountValues } from "./accountForm";
-import { getActiveAccounts } from "./calc";
+import { getActiveAccounts, type Row } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { JsonDialog } from "./JsonDialog";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
@@ -9,7 +9,7 @@ import { applyParameters, getMissing } from "./parameters";
 import { createProviderExample, newId } from "./productJson";
 import { ProviderDialog } from "./ProviderDialog";
 import { ResultsTable } from "./ResultsTable";
-import { getAccounts, type Account, type Plan, type Product, type Provider } from "./schemas";
+import { getAccounts, mapAccounts, type Account, type Plan, type Product, type Provider } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { useStore, useWarning } from "./store";
@@ -38,6 +38,8 @@ export function App() {
   const warning = useWarning();
 
   const [dialog, setDialog] = useState<Dialog>(null);
+  /** The button that opened the first dialog, because one can open another. */
+  const opener = useRef("add");
   const focusNext = useRef<string | null>(null);
   const used = applyParameters({ products, parameters, excluded });
   const { simulation, lastSplit, status } = useSimulation(used.products, total, taxRate, used.excluded);
@@ -49,27 +51,32 @@ export function App() {
     return names.length > 0 ? [`${list.format(names)} de ${product.name}`] : [];
   });
 
-  // The products in the table have values instead of references. The dialogs need the saved ones.
-  function editAccount({ id }: Account) {
-    setDialog({ kind: "account", ...products.flatMap(getAccounts).find(({ account }) => account.id === id) });
+  function closeAndFocus(elementId: string) {
+    focusNext.current = elementId;
+    setDialog(null);
   }
 
-  function editProvider({ id }: Provider) {
-    const provider = products.find((product) => product.id === id);
-    if (provider?.kind === "provider") setDialog({ kind: "provider", provider });
+  // The products in the table have values instead of references. The dialogs need the saved ones.
+  function editRow({ id, product, account }: Row) {
+    opener.current = `edit-${id}`;
+    const saved = products.flatMap(getAccounts).find((saved) => saved.account.id === account?.id);
+    const provider = products.find(({ id }) => id === product.id);
+    if (saved) setDialog({ kind: "account", ...saved });
+    else if (provider?.kind === "provider") setDialog({ kind: "provider", provider });
   }
 
   function saveAccount(values: AccountValues) {
     const id = (dialog?.kind === "account" && dialog.account?.id) || newId();
-    if (dialog?.kind === "account" && dialog.account) actions.updateAccount({ ...values, id });
-    else actions.addProduct({ ...values, id });
-    closeAndFocus(`edit-${id}`);
+    const isNew = dialog?.kind !== "account" || !dialog.account;
+    if (isNew) actions.addProduct({ ...values, id });
+    else actions.updateAccount({ ...values, id });
+    closeAndFocus(isNew ? `edit-${id}` : opener.current);
   }
 
   function saveProduct(product: Product, id?: string) {
     if (id === undefined) actions.addProduct(product);
     else actions.replaceProduct(id, product);
-    closeAndFocus(`edit-${product.id}`);
+    closeAndFocus(id === undefined ? `edit-${getActiveAccounts([product], [])[0].account.id}` : opener.current);
   }
 
   function deleteProduct(id: string) {
@@ -82,14 +89,9 @@ export function App() {
     closeAndFocus("add");
   }
 
-  function closeAndFocus(elementId: string) {
-    focusNext.current = elementId;
-    setDialog(null);
-  }
-
   useEffect(() => {
     if (focusNext.current === null) return;
-    document.getElementById(focusNext.current)?.focus();
+    (document.getElementById(focusNext.current) ?? document.getElementById("add"))?.focus();
     focusNext.current = null;
   }, [dialog]);
 
@@ -148,7 +150,10 @@ export function App() {
               <p className="notice">
                 {canUseAny
                   ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: ${
-                      Object.values(simulation.shares).some(({ skipped }) => skipped)
+                      getActiveAccounts(used.products, used.excluded).some(
+                        ({ account: { id, max } }) =>
+                          max === null || (simulation.shares[id]?.allocated ?? 0) < Number(max),
+                      )
                         ? "ningún producto activado te daría más interés neto con ese dinero"
                         : "los productos activados no admiten más"
                     }.`
@@ -186,7 +191,15 @@ export function App() {
           <button type="button" onClick={() => setDialog({ kind: "restore" })}>
             Restaurar lista inicial
           </button>
-          <button type="button" id="add" className="primary" onClick={() => setDialog({ kind: "account" })}>
+          <button
+            type="button"
+            id="add"
+            className="primary"
+            onClick={() => {
+              opener.current = "add";
+              setDialog({ kind: "account" });
+            }}
+          >
             Añadir producto
           </button>
         </div>
@@ -200,18 +213,14 @@ export function App() {
         {products.length === 0 ? (
           <p className="notice">No hay productos. Añade uno o restaura la lista inicial.</p>
         ) : (
-          <ResultsTable
-            simulation={simulation}
-            showAmounts={total !== null}
-            onEditAccount={editAccount}
-            onEditProvider={editProvider}
-          />
+          <ResultsTable simulation={simulation} showAmounts={total !== null} onEdit={editRow} />
         )}
         <p className="footnote">
-          Los productos se ordenan por su TAE tras impuestos, que no descuenta la comisión. Cuando hay varios planes,
-          cuenta el que más rinde.
+          La lista está ordenada por TAE neta: la que queda después de impuestos, sin descontar la comisión. Si hay
+          tramos, es la media del dinero que recibe la cuenta o, si no recibe, la de su máximo. De cada proveedor se usa
+          un plan como mucho, y una comisión compartida se paga una vez por todo el plan.
           {total !== null &&
-            " El interés neto sí la descuenta: se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total, con un plan como mucho de cada uno."}
+            " El interés neto de cada fila es el de un año, también antes de la comisión, que se descuenta abajo. Se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
         </p>
       </section>
 
@@ -226,7 +235,14 @@ export function App() {
             const product = values ? { ...values, id: id ?? newId() } : (dialog.account ?? createProviderExample());
             setDialog({ kind: "json", id, product });
           }}
-          onClose={() => setDialog(null)}
+          onEditProvider={(values) => {
+            if (!dialog.parent) return;
+            const provider = mapAccounts(dialog.parent.provider, (old) =>
+              values && old.id === dialog.account?.id ? { ...values, id: old.id } : old,
+            );
+            if (provider.kind === "provider") setDialog({ kind: "provider", provider });
+          }}
+          onClose={() => closeAndFocus(opener.current)}
         />
       )}
       {dialog?.kind === "provider" && (
@@ -235,7 +251,7 @@ export function App() {
           onSave={(provider) => saveProduct(provider, provider.id)}
           onDelete={deleteProduct}
           onEditJson={(product) => setDialog({ kind: "json", id: product.id, product })}
-          onClose={() => setDialog(null)}
+          onClose={() => closeAndFocus(opener.current)}
         />
       )}
       {dialog?.kind === "json" && (
@@ -244,7 +260,7 @@ export function App() {
           product={dialog.product}
           otherProducts={products.filter(({ id }) => id !== dialog.id)}
           onSave={(product) => saveProduct(product, dialog.id)}
-          onClose={() => setDialog(null)}
+          onClose={() => closeAndFocus(opener.current)}
         />
       )}
       {dialog?.kind === "restore" && (

@@ -5,7 +5,8 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scaleOrdinal } from "@tanstack/charts/scales/ordinal";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { useMemo } from "react";
-import type { Share, Simulation } from "./calc";
+import type { Simulation } from "./calc";
+import { getName } from "./names";
 import { formatEuros, formatPercent } from "./numbers";
 
 export const CHART_HEIGHT = 260;
@@ -54,24 +55,28 @@ export function Staircase({ simulation, total }: Props) {
   );
 }
 
-function getSteps({ results, unallocated }: Simulation): Step[] {
+function getSteps({ products, shares, unallocated }: Simulation): Step[] {
   let end = 0;
-  const steps = results
-    .flatMap((result): { id: string; name: string; share: Share }[] =>
-      "plans" in result
-        ? result.plans.map(({ plan, ...share }) => ({
+  const steps = products
+    .flatMap((product) =>
+      product.kind === "provider"
+        ? product.plans.map((plan) => ({
             id: plan.id,
-            name: `${result.provider.name}: ${plan.name}`,
-            share,
+            name: getName(product, plan, plan.accounts.length === 1 ? plan.accounts[0] : undefined),
           }))
-        : [{ id: result.account.id, name: result.account.name, share: result }],
+        : [{ id: product.id, name: product.name }],
     )
-    .filter(({ share }) => share.allocated > 0)
-    .sort((a, b) => b.share.interest / b.share.allocated - a.share.interest / a.share.allocated)
-    .map(({ id, name, share: { allocated: amount, interest } }): Step => {
+    .filter(({ id }) => shares[id])
+    .map(({ id, name }) => {
+      const { allocated: amount, interest: beforeFees, fees } = shares[id];
+      const interest = beforeFees - fees;
+      return { id, name, amount, interest, rate: interest / amount };
+    })
+    .sort((a, b) => b.rate - a.rate)
+    .map((step): Step => {
       const start = end;
-      end += amount;
-      return { id, name, start, end, amount, interest, rate: interest / amount };
+      end += step.amount;
+      return { ...step, start, end };
     });
   if (unallocated > 0) {
     steps.push({

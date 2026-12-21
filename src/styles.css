@@ -11,12 +11,19 @@
   --idle: light-dark(#cfdcd9, #263d39);
   --on-accent: light-dark(#ffffff, #08201b);
   --danger: light-dark(#a8321a, #ff9b82);
+  --icon-button: 2.25rem;
   font-family: "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   background: var(--page);
   color: var(--ink);
+}
+
+@media (max-width: 60rem) or (any-pointer: coarse) {
+  :root {
+    --icon-button: 2.75rem;
+  }
 }
 
 * {
@@ -98,6 +105,61 @@ button.danger {
 
 button:is(.primary, .danger):hover {
   filter: brightness(1.1);
+}
+
+button.icon {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink-soft);
+  vertical-align: middle;
+}
+
+button.icon:hover {
+  color: var(--ink);
+}
+
+button.icon svg {
+  width: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.icon::after {
+  content: attr(data-tooltip);
+  display: none;
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 0.875rem;
+  font-weight: 400;
+  white-space: normal;
+  pointer-events: none;
+}
+
+button.icon:focus-visible::after {
+  display: block;
+}
+
+@media (hover: hover) {
+  button.icon:hover::after {
+    display: block;
+  }
 }
 
 button.link {
@@ -241,14 +303,14 @@ button.danger-text {
 
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-spacing: 0;
   background: var(--surface);
   border-radius: 8px;
 }
 
 th,
 td {
-  padding: 0.5rem 0.6rem;
+  padding: 0;
   text-align: left;
   font-weight: 400;
 }
@@ -256,21 +318,6 @@ td {
 thead th {
   color: var(--ink-soft);
   font-size: 0.875rem;
-  line-height: 1.25;
-  vertical-align: bottom;
-}
-
-tbody tr,
-tfoot tr {
-  border-top: 1px solid var(--line);
-}
-
-:is(th, td):first-child {
-  padding-left: 1rem;
-}
-
-:is(th, td):last-child {
-  padding-right: 1rem;
 }
 
 .number {
@@ -278,101 +325,144 @@ tfoot tr {
   white-space: nowrap;
 }
 
-thead .number {
-  white-space: normal;
+.name > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+/* The button stays beside it. */
+.name span {
+  max-width: calc(100% - var(--icon-button) + 0.4rem);
+}
+
+.name .icon {
+  margin-left: -0.4rem;
+}
+
+.name small {
+  color: var(--ink-soft);
+}
+
+/* Small fields, beside the name or in a line of their own. */
+.name :is(.setting, .setting-input) {
+  align-items: center;
+}
+
+.name .setting {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4rem;
+  margin-right: 1rem;
+}
+
+.name :is(label, .setting-input, .setting input) {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.name .setting-input {
+  border-width: 1px;
+}
+
+.name .setting input {
+  width: 4.5rem;
+}
+
+.name select {
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--control);
+}
+
+.name option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* The lines of the row above. */
+.part .name {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.part :is(.net-rate, .amount) {
+  font-size: 0.875rem;
+}
+
+.part > *,
+.part .setting label {
+  color: var(--ink-soft);
+}
+
+.part .radio {
+  min-height: 1.75rem;
+}
+
+.part .radio:has(:checked) {
+  color: var(--ink);
+}
+
+:is(.name, .fee) small {
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .name {
   font-weight: 500;
 }
 
-.name small {
-  display: block;
-  max-width: 24rem;
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-
-.parameters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.5rem;
-  margin-block: 0.35rem;
-  font-weight: 400;
-}
-
-.parameters label {
-  font-size: 0.875rem;
-}
-
-.parameters .setting-input {
-  width: fit-content;
-  font-size: 1rem;
-}
-
-.parameters .setting input {
-  width: 7rem;
-}
-
-.parameters select {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  outline: none;
-}
-
-.parameters option {
-  background: var(--surface);
-}
-
-.parameters p {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.level-1 .name {
-  padding-left: 1.75rem;
-}
-
-.level-2 .name {
-  padding-left: 3rem;
-}
-
-.provider .name {
+.funded:not(.part) :is(.name, .amount, .interest),
+.total > * {
   font-weight: 600;
 }
 
-.number small {
-  display: block;
-  font-size: 0.875rem;
-}
-
-.detail,
-.off :is(.name, .net-rate),
-tbody tr:not(.funded) :is(.amount, .interest) {
+.fee,
+.limits,
+.none,
+.off :is(.name, .net-rate) {
   color: var(--ink-soft);
-}
-
-.net-rate,
-.funded :is(.name, .amount, .interest),
-tfoot :is(th, td) {
-  font-weight: 600;
 }
 
 .funded {
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-.edit {
-  text-align: right;
+.toggle .icon[aria-checked="true"] {
+  color: var(--accent);
 }
 
-.edit button {
-  padding: 0.15rem 0.6rem;
+.toggle .icon::after {
+  right: 0;
+}
+
+.info {
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+/* Where it isn't supported, it opens in the middle of the screen. */
+@supports (position-area: bottom) {
+  .info {
+    margin: 0.25rem 0;
+    position-area: bottom;
+    position-try-fallbacks: flip-block;
+  }
 }
 
 .footnote {
@@ -380,43 +470,6 @@ tfoot :is(th, td) {
   margin-top: 0.9rem;
   font-size: 0.9375rem;
   color: var(--ink-soft);
-}
-
-input[role="switch"] {
-  appearance: none;
-  display: block;
-  width: 2.5rem;
-  height: 1.5rem;
-  margin: 0;
-  padding: 3px;
-  border: 1px solid var(--control);
-  border-radius: 1rem;
-  cursor: pointer;
-}
-
-input[role="switch"]::before {
-  content: "";
-  display: block;
-  height: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--control);
-  transition: translate 0.12s;
-}
-
-input[role="switch"]:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-input[role="switch"]:checked {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-input[role="switch"]:checked::before {
-  background: var(--on-accent);
-  translate: 1rem;
 }
 
 /* Dialogs */
@@ -559,7 +612,7 @@ fieldset {
   margin-right: auto;
 }
 
-/* Phones and narrow windows: each row becomes a small grid */
+/* Phones and narrow windows: each row becomes a small grid, with the product on the left and the result on the right */
 
 @media (max-width: 60rem) {
   main {
@@ -587,7 +640,7 @@ fieldset {
     font-size: 1.75rem;
   }
 
-  button:not(.link) {
+  button:not(.link, .icon) {
     min-height: 2.75rem;
   }
 
@@ -601,6 +654,15 @@ fieldset {
     display: block;
   }
 
+  table {
+    --amount: 7.25rem;
+    --split: calc(var(--amount) + 4.75rem);
+  }
+
+  table:not(:has(tfoot)) {
+    --amount: 0rem;
+  }
+
   thead {
     position: absolute;
     width: 1px;
@@ -609,121 +671,209 @@ fieldset {
     clip-path: inset(50%);
   }
 
-  tbody tr,
-  tfoot tr {
+  :is(tbody, tfoot) tr {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem 0.75rem;
-    padding: 0.85rem 1rem;
-  }
-
-  :is(tbody, tfoot) :is(th, td),
-  :is(.level-1, .level-2) .name {
-    padding: 0;
-  }
-
-  .number {
-    text-align: left;
-  }
-
-  tbody tr {
-    grid-template-areas:
-      "name name toggle"
-      "net-rate amount interest"
-      "tae tin max"
-      "fee fee edit";
-  }
-
-  tbody .provider {
-    grid-template: "name edit toggle" / 1fr auto auto;
+    grid-template:
+      "name name name amount toggle"
+      "net-rate limits fee interest toggle" / 10.5rem 8rem minmax(0, 1fr) var(--amount) 2.75rem;
     align-items: center;
-  }
-  .provider .edit {
-    align-self: center;
-    padding: 0;
-  }
-
-  .level-1 {
-    padding-left: 2rem;
-  }
-  .level-2 {
-    padding-left: 3rem;
+    column-gap: 1rem;
+    padding: 0.35rem 0.75rem 0.6rem;
+    border-top: 1px solid var(--line);
+    background: linear-gradient(var(--page) 0 0) right var(--split) top / 0.5rem 100% no-repeat;
   }
 
-  /* A plan with several accounts has no rates of its own. */
-  tbody td:empty {
+  tbody .part {
+    grid-template: "name net-rate . amount ." / 14rem auto minmax(0, 1fr) var(--amount) 2.75rem;
+    padding-block: 0;
+    padding-left: 1.5rem;
+    border-top: 0;
+  }
+
+  .part:not(:has(+ .part)) {
+    padding-bottom: 0.6rem;
+  }
+
+  .part .radio {
+    min-height: 2.75rem;
+  }
+
+  tfoot tr {
+    grid-template:
+      "label amount ."
+      "label interest ." / 1fr var(--amount) 2.75rem;
+  }
+
+  td:empty {
     display: none;
   }
 
+  .label {
+    grid-area: label;
+  }
   .name {
     grid-area: name;
+  }
+  .net-rate {
+    grid-area: net-rate;
+  }
+  .limits {
+    grid-area: limits;
+  }
+  .fee {
+    grid-area: fee;
   }
   .toggle {
     grid-area: toggle;
     justify-self: end;
   }
-  .net-rate {
-    grid-area: net-rate;
-  }
   .amount {
     grid-area: amount;
+    place-self: end;
   }
   .interest {
     grid-area: interest;
-  }
-  .edit {
-    grid-area: edit;
-    justify-self: end;
-    align-self: end;
-  }
-  .detail:nth-child(3) {
-    grid-area: tae;
-  }
-  .detail:nth-child(4) {
-    grid-area: tin;
-  }
-  .detail:nth-child(5) {
-    grid-area: max;
-  }
-  .detail:nth-child(7) {
-    grid-area: fee;
+    place-self: start end;
   }
 
-  tbody td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--ink-soft);
-  }
-
-  tfoot tr {
-    grid-template-areas: "total amount interest";
-  }
-
-  .total-label {
-    grid-area: total;
-  }
-  tfoot .edit {
-    display: none;
-  }
-
-  .detail {
+  :is(.net-rate, .limits, .fee) {
+    text-align: left;
     font-size: 0.875rem;
   }
 
-  .edit button {
-    padding-inline: 1rem;
+  .number .icon {
+    margin-block: -0.75rem;
+  }
+
+  .fee {
+    white-space: normal;
+  }
+
+  /* From 1rem, iPhones don't zoom in to type. */
+  .name :is(.setting input, select) {
+    height: 2.5rem;
+    font-size: 1rem;
+  }
+
+  .fee div {
+    display: inline;
+  }
+
+  tr:not(.part) .net-rate::before {
+    content: "TAE neta ";
+  }
+  .fee::before {
+    content: "Comisión ";
+  }
+  .interest::after {
+    content: "/año";
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  :is(.fee, .limits, .interest):has(.none) {
+    display: none;
+  }
+}
+
+@media (min-width: 60.01rem) {
+  th,
+  td {
+    padding: 0.2rem 0.6rem;
+  }
+
+  :is(thead, tfoot) > tr > * {
+    padding-block: 0.6rem;
+  }
+
+  :is(tbody, tfoot) > tr:not(.part) > * {
+    border-top: 1px solid var(--line);
+  }
+
+  :is(th, td):first-child {
+    padding-left: 1rem;
+  }
+
+  .part > * {
+    padding-block: 0;
+  }
+
+  .part .name {
+    padding-left: 2rem;
+  }
+
+  .part:not(:has(+ .part)) > * {
+    padding-bottom: 0.4rem;
+  }
+
+  /* So that the other columns take only what they need. */
+  .name {
+    width: 100%;
+  }
+
+  /* Between what the product is and what the user gets. */
+  .limits,
+  .label {
+    border-right: 0.75rem solid var(--page);
   }
 }
 
 @media (max-width: 30rem) {
+  table {
+    --split: calc(var(--amount) + 1rem);
+  }
+
+  table:not(:has(tfoot)) {
+    --amount: 2.75rem;
+  }
+
+  tbody tr {
+    grid-template:
+      "name toggle"
+      "net-rate amount"
+      "limits interest"
+      "fee ." / minmax(0, 1fr) var(--amount);
+  }
+
+  tbody .part {
+    grid-template: "name net-rate amount" / minmax(0, 1fr) auto var(--amount);
+    column-gap: 0.5rem;
+    padding-left: 1.25rem;
+  }
+
+  .part .net-rate {
+    margin-right: 0.5rem;
+  }
+
+  tfoot tr {
+    grid-template:
+      "label amount"
+      "label interest" / 1fr var(--amount);
+  }
+
+  .name small {
+    flex-basis: 100%;
+  }
+
+  .toggle {
+    align-self: start;
+  }
+
   .dialog-actions button:not(.danger-text) {
     flex: 1;
   }
 
   .dialog-actions .danger-text {
     flex-basis: 100%;
+  }
+}
+
+/* The rate doesn't fit beside the name. */
+@media (max-width: 24rem) {
+  tbody .part {
+    grid-template:
+      "name amount"
+      "net-rate amount" / minmax(0, 1fr) var(--amount);
   }
 }
 

@@ -1,7 +1,17 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { getActiveAccounts } from "./calc";
 import initialProductsJson from "./initialProducts.json";
-import { dataSchema, getIds, mapAccounts, type Account, type Data, type Product } from "./schemas";
+import {
+  dataSchema,
+  getAccounts,
+  getIds,
+  hasPlanChoice,
+  mapAccounts,
+  type Account,
+  type Data,
+  type Product,
+} from "./schemas";
 import { toVersion5 } from "./toVersion5";
 
 interface State extends Data {
@@ -10,8 +20,8 @@ interface State extends Data {
   /** Wherever it is: by itself or in a plan. */
   updateAccount: (account: Account) => void;
   deleteProduct: (id: string) => void;
-  /** Turns them on if any is off. If not, turns off the first. */
-  toggle: (...ids: string[]) => void;
+  /** Turns a product or one of its accounts on or off, and no other. */
+  toggle: (id: string) => void;
   restoreProducts: () => void;
   setTotal: (total: number | null) => void;
   setTaxRate: (taxRate: number) => void;
@@ -32,6 +42,18 @@ const withoutStaleIds = ({ products, excluded, parameters }: Pick<Data, "product
   );
   return { products, excluded: excluded.filter((id) => ids.includes(id)), parameters: Object.fromEntries(current) };
 };
+
+const flip = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+
+/** The accounts of the new plan are off if those with the same name in the old one are. */
+function moveToPlan(products: Product[], excluded: string[], oldId: unknown, newId: unknown): string[] {
+  const plans = products.flatMap((product) => (product.kind === "provider" ? product.plans : []));
+  const getAccountsOf = (planId: unknown) => plans.find(({ id }) => id === planId)?.accounts ?? [];
+  return getAccountsOf(newId).reduce((excluded, { id, name }) => {
+    const old = getAccountsOf(oldId).find((account) => account.name === name);
+    return old && excluded.includes(old.id) !== excluded.includes(id) ? flip(excluded, id) : excluded;
+  }, excluded);
+}
 
 /** Why the changes aren't being saved. */
 export const useWarning = create<"unsaved" | "unreadable" | null>(() => null);
@@ -86,17 +108,27 @@ export const useStore = create<State>()(
         set(({ products, ...state }) =>
           withoutStaleIds({ ...state, products: products.filter((product) => product.id !== id) }),
         ),
-      toggle: (...ids) =>
-        set(({ excluded }) => ({
-          excluded: ids.some((id) => excluded.includes(id))
-            ? excluded.filter((id) => !ids.includes(id))
-            : [...excluded, ids[0]],
-        })),
+      toggle: (id) =>
+        set(({ products, excluded }) => {
+          const product = products.find((product) => getIds(product).includes(id));
+          if (!product || product.id === id) return { excluded: flip(excluded, id) };
+          // The ids of its provider and plans become those of their accounts, so that the others don't change.
+          const planIds =
+            product.kind === "provider" && hasPlanChoice(product) ? product.plans.map(({ id }) => id) : [];
+          const used = excluded.filter((id) => !planIds.includes(id));
+          const active = getActiveAccounts([product], used).map(({ account }) => account.id);
+          const off = getAccounts(product).flatMap(({ account }) => (active.includes(account.id) ? [] : [account.id]));
+          return { excluded: [...excluded.filter((id) => !getIds(product).includes(id)), ...flip(off, id)] };
+        }),
       restoreProducts: () =>
         set(({ parameters }) => withoutStaleIds({ products: initialProducts, excluded: [], parameters })),
       setTotal: (total) => set({ total }),
       setTaxRate: (taxRate) => set({ taxRate }),
-      setParameter: (id, value) => set(({ parameters }) => ({ parameters: { ...parameters, [id]: value } })),
+      setParameter: (id, value) =>
+        set(({ products, excluded, parameters }) => ({
+          parameters: { ...parameters, [id]: value },
+          excluded: moveToPlan(products, excluded, parameters[id], value),
+        })),
     }),
     {
       name,
