@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { initialProducts } from "./initialProducts";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
-import { isInitialList } from "./savedData";
-import type { Data, Product } from "./schemas";
+import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
+import { useStore, useWarning } from "./store";
 import { useSimulation } from "./useSimulation";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
-interface Props {
-  data: Data;
-  setData: (data: Data) => void;
-  /** Why the changes aren't being saved. */
-  warning?: string;
-}
+const WARNINGS = {
+  unsaved:
+    "Este navegador no permite guardar los datos. Puedes usar la aplicación, pero perderás los cambios al cerrar la página.",
+  unreadable:
+    "No se pueden leer tus datos guardados: están dañados o son de una versión más nueva de la aplicación. Siguen en el navegador, pero ahora ves la lista inicial y los cambios no se guardarán. Prueba a recargar la página. Si no se arregla, borra los datos del sitio para empezar de nuevo.",
+};
 
-export function App({ data, setData, warning }: Props) {
-  const { products, total, taxRate } = data;
+export function App() {
+  const { products, total, taxRate, ...actions } = useStore();
+  const warning = useWarning();
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
@@ -29,29 +29,20 @@ export function App({ data, setData, warning }: Props) {
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
 
-  function save(changes: Partial<Data>) {
-    requestPersistence();
-    setData({ ...data, ...changes });
-  }
-
-  function updateProduct(id: string, changes: Partial<Product>) {
-    save({ products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)) });
-  }
-
   function saveProduct(values: FormValues) {
     const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    if (dialog?.kind === "edit") updateProduct(id, values);
-    else save({ products: [...products, { ...values, id, active: true }] });
+    if (dialog?.kind === "edit") actions.updateProduct(id, values);
+    else actions.addProduct({ ...values, id, active: true });
     closeAndFocus(`edit-${id}`);
   }
 
   function deleteProduct(id: string) {
-    save({ products: products.filter((product) => product.id !== id) });
+    actions.deleteProduct(id);
     closeAndFocus("add");
   }
 
   function restoreProducts() {
-    save({ products: initialProducts });
+    actions.restoreProducts();
     closeAndFocus("add");
   }
 
@@ -77,7 +68,7 @@ export function App({ data, setData, warning }: Props) {
             unit="€"
             value={total}
             parse={parseOptionalEuros}
-            onChange={(value) => save({ total: value })}
+            onChange={actions.setTotal}
           />
           <SettingField
             label="Impuestos"
@@ -85,7 +76,7 @@ export function App({ data, setData, warning }: Props) {
             value={taxRate}
             scale={100}
             parse={parsePercent}
-            onChange={(value) => save({ taxRate: value })}
+            onChange={actions.setTaxRate}
           />
         </div>
         {total === null ? (
@@ -142,7 +133,7 @@ export function App({ data, setData, warning }: Props) {
         )}
         {warning && (
           <p className="notice" role="alert">
-            {warning}
+            {WARNINGS[warning]}
           </p>
         )}
       </section>
@@ -150,7 +141,7 @@ export function App({ data, setData, warning }: Props) {
       <section aria-labelledby="products-title">
         <div className="products-header">
           <h2 id="products-title">Productos</h2>
-          <button type="button" disabled={isInitialList(products)} onClick={() => setDialog({ kind: "restore" })}>
+          <button type="button" onClick={() => setDialog({ kind: "restore" })}>
             Restaurar lista inicial
           </button>
           <button type="button" id="add" className="primary" onClick={() => setDialog({ kind: "add" })}>
@@ -163,7 +154,6 @@ export function App({ data, setData, warning }: Props) {
           <ResultsTable
             simulation={simulation}
             showAmounts={total !== null}
-            onToggle={(product) => updateProduct(product.id, { active: !product.active })}
             onEdit={(product) => setDialog({ kind: "edit", product })}
           />
         )}
@@ -195,16 +185,4 @@ export function App({ data, setData, warning }: Props) {
       )}
     </main>
   );
-}
-
-let persistenceRequested = false;
-
-/**
- * Asks the browser not to evict the data when it runs out of space. Waits for the
- * first change, because Firefox asks the user. Everything works the same if denied.
- */
-function requestPersistence() {
-  if (persistenceRequested) return;
-  persistenceRequested = true;
-  navigator.storage?.persist?.().catch(() => undefined);
 }
