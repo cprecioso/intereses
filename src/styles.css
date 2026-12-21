@@ -528,6 +528,13 @@ textarea {
   resize: vertical;
 }
 
+.copy-schema {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
 dialog ul {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;

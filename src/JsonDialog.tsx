@@ -16,6 +16,27 @@ export function JsonDialog({ title, product, otherProducts, onSave, onClose }: P
   const id = useId();
   const [text, setText] = useState(() => JSON.stringify(product, null, 2));
   const [errors, setErrors] = useState<string[]>([]);
+  /** With the schema, for the user to copy it, if the browser doesn't let the app do it. */
+  const [copyResult, setCopyResult] = useState<{ message: string; schema?: string }>();
+
+  async function copySchema() {
+    // So that the same message is announced again.
+    setCopyResult(undefined);
+    const schema = import("./productJsonSchema").then(({ productJsonSchema }) => productJsonSchema);
+    try {
+      // Safari only allows it during the click, so it can't wait for the schema.
+      const blob = schema.then((text) => new Blob([text], { type: "text/plain" }));
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+      setCopyResult({ message: "Copiado" });
+    } catch {
+      setCopyResult(
+        await schema.then(
+          (schema) => ({ message: "El navegador no permite copiarlo. Cópialo desde aquí:", schema }),
+          () => ({ message: "No se ha podido cargar. Guarda los cambios y recarga la página" }),
+        ),
+      );
+    }
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,6 +71,24 @@ export function JsonDialog({ title, product, otherProducts, onSave, onClose }: P
               {'{ "parameter": "mi-maximo" }'} en lugar del número. Cada "id" tiene que ser distinto; si cambias uno,
               ese elemento vuelve a estar activado.
             </p>
+            <div className="copy-schema">
+              <button type="button" className="link" onClick={copySchema}>
+                Copiar JSON Schema
+              </button>
+              <span id={`${id}-copy-result`} role="status">
+                {copyResult?.message}
+              </span>
+            </div>
+            {copyResult?.schema !== undefined && (
+              <textarea
+                rows={6}
+                readOnly
+                autoFocus
+                value={copyResult.schema}
+                aria-labelledby={`${id}-copy-result`}
+                onFocus={(event) => event.target.select()}
+              />
+            )}
             <div id={`${id}-errors`} role="alert">
               {errors.length > 0 && (
                 <>
