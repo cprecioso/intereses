@@ -351,13 +351,21 @@ function Part({ className, label, rate, amount = 0, showAmounts, children }: Par
   );
 }
 
-function explain({ product, account, skipped }: Row): string | null {
+function explain({ product, plan, account, skipped }: Row): string | null {
   if (!skipped) return null;
-  if (skipped.reason === "no-return") return "No rinde nada después de impuestos.";
-  if (skipped.reason === "minimum") return "Tu dinero no llega a su mínimo.";
-  const { loss, hasFee, otherPlan } = skipped;
-  const result = loss < 0.005 ? "no ganarías más" : `ganarías ${formatEuros(loss)} menos al año`;
-  if (otherPlan) return `De ${product.name} solo se usa un plan, y ahora es ${otherPlan}. Con este ${result}.`;
-  const limits = [hasFee && "su comisión", account?.min && "su mínimo"].filter(Boolean).join(" y ");
-  return `Con ${limits}, ${result} en total.`;
+  if (skipped.reason === "no-return") return "Sigue activado, pero no rinde nada después de impuestos.";
+  if (skipped.reason === "minimum") return "Sigue activado, pero tu dinero no llega a su mínimo.";
+  const { loss, fee, otherPlan } = skipped;
+  const result = loss < 0.005 ? "no ganarías más" : `ganarías ${formatEuros(loss)} menos`;
+  // Without the fee, using it would be better.
+  if (loss < fee - 0.005) {
+    const payment = `${formatEuros(fee)} al año de ${plan && !account?.fee ? plan.name : "comisión"}`;
+    const instead = otherPlan ? ` en vez de usar ${otherPlan}` : "";
+    return `Sigue activado, pero ahora no compensa pagar los ${payment}${instead}: ${result}.`;
+  }
+  if (otherPlan) {
+    return `Sigue activado, pero de ${product.name} solo se usa un plan, y ahora es ${otherPlan}. Con este ${result} al año.`;
+  }
+  const limits = [fee > 0 && "su comisión", account?.min && "su mínimo"].filter(Boolean).join(" y ");
+  return `Sigue activado, pero con ${limits} ${result} al año en total.`;
 }

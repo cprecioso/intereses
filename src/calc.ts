@@ -15,8 +15,8 @@ export type Skipped =
   | { reason: "no-return" }
   /** The total isn't enough. */
   | { reason: "minimum" }
-  /** `loss` is how much less everything would yield together if it were used. */
-  | { reason: "loss"; loss: number; hasFee: boolean; otherPlan: string | null };
+  /** `loss` is how much less everything would yield together if it were used, and `fee`, what it would cost. */
+  | { reason: "loss"; loss: number; fee: number; otherPlan: string | null };
 
 export interface Split {
   /** The money to split. null = the user hasn't said yet. */
@@ -143,11 +143,11 @@ export function splitMoney(products: Product[], total: number | null, taxRate: n
       ({ id }, p) => plan !== null && shares[id] && planOptions[p].provider === planOptions[plan].provider,
     );
     const otherPlan = usedPlan && usedPlan !== accounts[i].parent?.plan ? usedPlan.name : null;
-    const hasFee = fee > 0 || (plan !== null && !usedPlan && planOptions[plan].fee > 0);
-    if (!otherPlan && !hasFee && min === 0) return null;
+    const newFee = fee + (plan !== null && usedPlan !== accounts[i].parent?.plan ? planOptions[plan].fee : 0);
+    if (!otherPlan && newFee === 0 && min === 0) return null;
     const other = interestUsing(i, options, planOptions, total);
     if (other === null) return min > total ? { reason: "minimum" } : null;
-    return { reason: "loss", loss: Math.max(0, interest - other), hasFee, otherPlan };
+    return { reason: "loss", loss: Math.max(0, interest - other), fee: newFee, otherPlan };
   }
 
   const skipped: Record<string, Skipped> = {};
