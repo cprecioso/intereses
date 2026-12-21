@@ -1,7 +1,7 @@
 import { solve } from "yalps";
 
 /** Something that can hold money. */
-export interface Option {
+interface Option {
   /** Yearly return as a fraction, before the fee. */
   rate: number;
   /** Most euros it accepts. Infinity = no limit. */
@@ -10,7 +10,7 @@ export interface Option {
   fee: number;
 }
 
-export interface Allocation {
+interface Allocation {
   /** Euros in each option, in the order given. */
   amounts: number[];
   /** Yearly euros, after fees. */

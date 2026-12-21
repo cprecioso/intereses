@@ -44,11 +44,11 @@ export interface Simulation {
   optimal: boolean;
 }
 
-export function tinToTae(tin: number, paymentsPerYear: number): number {
+function tinToTae(tin: number, paymentsPerYear: number): number {
   return (1 + tin / paymentsPerYear) ** paymentsPerYear - 1;
 }
 
-export function taeToTin(tae: number, paymentsPerYear: number): number {
+function taeToTin(tae: number, paymentsPerYear: number): number {
   return paymentsPerYear * ((1 + tae) ** (1 / paymentsPerYear) - 1);
 }
 

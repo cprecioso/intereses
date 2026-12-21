@@ -16,19 +16,9 @@ mise run dev    # desarrollo, en http://localhost:5173
 mise tasks      # lista el resto de tareas
 ```
 
-En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. [React Compiler](https://react.dev/learn/react-compiler) se usa en el lint, en desarrollo y en el build.
+En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos y el build. [React Compiler](https://react.dev/learn/react-compiler) se usa en el lint, en desarrollo y en el build.
 
 Cada push a `main` se publica en Vercel.
-
-## Código
-
-- `src/calc.ts`: el cálculo de cada producto y del conjunto, en funciones puras.
-- `src/allocate.ts`: el reparto del dinero, con [YALPS](https://github.com/Ivordir/YALPS).
-- `src/initialProducts.ts`: la lista inicial de productos.
-- `src/numbers.ts`: lectura y formato de números en español.
-- `src/productForm.ts`: validación del editor.
-- `src/store.ts`: los datos guardados en IndexedDB, con [TanStack DB](https://tanstack.com/db).
-- El resto son componentes de React.
 
 ## Cómo se calcula
 
