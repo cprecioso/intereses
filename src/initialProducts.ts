@@ -76,3 +76,12 @@ export const initialProducts: Product[] = [
   { ...defaults, id: "rev-standard", name: "Rev Standard", active: true, rate: 0.0125, paymentsPerYear: 365 },
   { ...defaults, id: "rev-plus", name: "Rev Plus", rate: 0.0125, paymentsPerYear: 365, monthlyFee: 3.99 },
 ];
+
+export function isInitialList(products: Product[]): boolean {
+  return (
+    products.length === initialProducts.length &&
+    initialProducts.every((initial, index) =>
+      Object.entries(initial).every(([key, value]) => products[index][key as keyof Product] === value),
+    )
+  );
+}

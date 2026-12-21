@@ -1,12 +1,9 @@
 import { create } from "zustand";
-import { persist, type PersistStorage } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { initialProducts } from "./initialProducts";
-import { currentVersion, initialData, parseSavedData } from "./savedData";
-import type { Data, Product } from "./schemas";
+import { dataSchema, type Data, type Product } from "./schemas";
 
 interface State extends Data {
-  /** Why the changes aren't being saved. */
-  warning?: "unsaved" | "unreadable";
   addProduct: (product: Product) => void;
   updateProduct: (id: string, changes: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
@@ -15,43 +12,47 @@ interface State extends Data {
   setTaxRate: (taxRate: number) => void;
 }
 
-const storageKey = "intereses";
+const name = "intereses";
+const version = 3;
 
-/** Never throws: `persist` would ignore the error, and the next change would replace the data. */
-function read(key: string): Partial<State> | null {
-  let text: string | null;
-  try {
-    text = window.localStorage.getItem(key);
-  } catch {
-    return { warning: "unsaved" };
-  }
-  return text === null ? null : (parseSavedData(text) ?? { ...initialData, warning: "unreadable" });
-}
+/** Why the changes aren't being saved. */
+export const useWarning = create<"unsaved" | "unreadable" | null>(() => null);
 
-const storage: PersistStorage<Partial<State>> = {
-  getItem(key) {
-    const state = read(key);
-    return state && { state, version: currentVersion };
+const storage = createJSONStorage<State>(
+  () => ({
+    getItem(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        useWarning.setState("unsaved");
+        return null;
+      }
+    },
+    setItem(key, text) {
+      if (useWarning.getState() === "unreadable") return;
+      if (useStore.persist.hasHydrated()) requestPersistence();
+      try {
+        window.localStorage.setItem(key, text);
+        useWarning.setState(null);
+      } catch {
+        useWarning.setState("unsaved");
+      }
+    },
+    removeItem: (key) => window.localStorage.removeItem(key),
+  }),
+  {
+    // Versions 1 and 2 were saved without `state`, and version 1 also without its number.
+    reviver: (key, value: any) =>
+      key === "" && value?.state === undefined ? { state: value, version: value?.version ?? 1 } : value,
   },
-  setItem(key, { state, version }) {
-    const previous = useStore.getState().warning;
-    if (previous === "unreadable") return;
-    requestPersistence();
-    let warning: State["warning"];
-    try {
-      window.localStorage.setItem(key, JSON.stringify({ version, ...state }));
-    } catch {
-      warning = "unsaved";
-    }
-    if (warning !== previous) useStore.setState({ warning });
-  },
-  removeItem: (key) => window.localStorage.removeItem(key),
-};
+);
 
 export const useStore = create<State>()(
   persist(
     (set) => ({
-      ...initialData,
+      products: initialProducts,
+      total: null,
+      taxRate: 0.19,
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
       updateProduct: (id, changes) =>
         set(({ products }) => ({
@@ -63,18 +64,32 @@ export const useStore = create<State>()(
       setTaxRate: (taxRate) => set({ taxRate }),
     }),
     {
-      name: storageKey,
-      version: currentVersion,
+      name,
+      version,
       storage,
-      partialize: ({ products, total, taxRate }) => ({ products, total, taxRate }),
+      // To change the format, raise `version` and convert the older ones here.
+      migrate(state, savedVersion) {
+        if (savedVersion > version) throw new Error("The saved data is from a newer version");
+        return state as State;
+      },
+      merge: (saved, current) => (saved === undefined ? current : { ...current, ...dataSchema.parse(saved) }),
+      onRehydrateStorage: () => (_state, error) => {
+        if (!error) return;
+        // First the warning, so that the initial list doesn't replace the saved data.
+        useWarning.setState("unreadable");
+        useStore.setState(useStore.getInitialState());
+      },
+      // The functions above need the store to exist.
+      skipHydration: true,
     },
   ),
 );
 
 if (typeof window !== "undefined") {
+  void useStore.persist.rehydrate();
   // Another tab saved a change. If this one has changes that can't be saved, it keeps them.
   window.addEventListener("storage", ({ key }) => {
-    if (key === storageKey && !useStore.getState().warning) void useStore.persist.rehydrate();
+    if (key === name && !useWarning.getState()) void useStore.persist.rehydrate();
   });
 }
 

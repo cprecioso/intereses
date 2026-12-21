@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { simulate } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { isInitialList } from "./initialProducts";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
-import { isInitialList } from "./savedData";
 import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
-import { useStore } from "./store";
+import { useStore, useWarning } from "./store";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
@@ -21,7 +21,8 @@ const WARNINGS = {
 };
 
 export function App() {
-  const { products, total, taxRate, warning, ...actions } = useStore();
+  const { products, total, taxRate, ...actions } = useStore();
+  const warning = useWarning();
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
