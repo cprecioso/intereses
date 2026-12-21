@@ -17,6 +17,10 @@ const plain = new Intl.NumberFormat("es-ES", {
 
 export const formatEuros = (value: number) => euros.format(value);
 export const formatPercent = (fraction: number) => percent.format(fraction);
+/** "1,52-3,16 %", or a single percentage if both look the same. */
+export function formatPercentRange(from: number, to: number): string {
+  return formatPercent(from) === formatPercent(to) ? formatPercent(from) : percent.formatRange(from, to);
+}
 
 /** For text fields: every decimal, no unit. */
 export const formatNumber = (value: number) => plain.format(value);

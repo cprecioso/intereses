@@ -1,0 +1,195 @@
+import { useId, useState, type FormEvent } from "react";
+import {
+  emptyAccountForm,
+  parseAccountForm,
+  parsePeriodicity,
+  toAccountForm,
+  type AccountForm,
+  type AccountValues,
+  type FormErrors,
+} from "./accountForm";
+import { toTae, toTin } from "./calc";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { FeeFields } from "./FeeFields";
+import { Field } from "./Field";
+import { Modal } from "./Modal";
+import { formatPercent, parsePercent } from "./numbers";
+import type { Account, Plan, Provider } from "./schemas";
+
+interface Props {
+  /** Leave out to add a new product. */
+  account?: Account;
+  /** Where the account is, if it isn't a product by itself. */
+  parent?: { provider: Provider; plan: Plan };
+  onSave: (values: AccountValues) => void;
+  onDelete: (id: string) => void;
+  /** Gets what is typed, if it's valid. */
+  onEditJson: (values: AccountValues | undefined) => void;
+  onClose: () => void;
+}
+
+export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, onClose }: Props) {
+  const id = useId();
+  const [form, setForm] = useState(() => (account ? toAccountForm(account) : emptyAccountForm));
+  const [submitted, setSubmitted] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const parsed = parseAccountForm(form);
+  const errors: FormErrors = (submitted && parsed.errors) || {};
+  const set = (changes: Partial<AccountForm>) => setForm({ ...form, ...changes });
+  const setBracket = (index: number, changes: Partial<AccountForm["brackets"][number]>) =>
+    set({ brackets: form.brackets.map((bracket, i) => (i === index ? { ...bracket, ...changes } : bracket)) });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (parsed.values) {
+      onSave(parsed.values);
+      return;
+    }
+    setSubmitted(true);
+    document.getElementById(`${id}-${Object.keys(parsed.errors)[0]}`)?.focus();
+  }
+
+  const field = (key: "name" | "paymentPeriodicity" | "min" | "max") => ({
+    id: `${id}-${key}`,
+    value: form[key],
+    error: errors[key],
+    onChange: (value: string) => set({ [key]: value }),
+  });
+
+  return (
+    <Modal titleId={`${id}-title`} onClose={onClose}>
+      {(close) => (
+        <>
+          <h2 id={`${id}-title`}>{account ? "Editar cuenta o depósito" : "Añadir producto"}</h2>
+          {parent && (
+            <p className="hint">
+              De {parent.provider.name}, {parent.plan.name}
+            </p>
+          )}
+          <form noValidate onSubmit={submit}>
+            <Field label="Nombre" inputMode="text" {...field("name")} />
+            <fieldset>
+              <legend>Tipo de interés que conoces</legend>
+              {(["TAE", "TIN"] as const).map((rateType) => (
+                <label key={rateType} className="radio">
+                  <input
+                    type="radio"
+                    name="rateType"
+                    checked={form.rateType === rateType}
+                    onChange={() => set({ rateType })}
+                  />
+                  {rateType}
+                </label>
+              ))}
+            </fieldset>
+            {form.brackets.map(({ from, rate }, i) => (
+              <div key={i} className={form.brackets.length > 1 ? "columns" : undefined}>
+                {form.brackets.length > 1 && (
+                  <Field
+                    id={`${id}-from${i}`}
+                    label={`Tramo ${i + 1}, desde`}
+                    unit="€"
+                    value={from}
+                    readOnly={i === 0}
+                    error={errors[`from${i}`]}
+                    onChange={(from) => setBracket(i, { from })}
+                  />
+                )}
+                <Field
+                  id={`${id}-rate${i}`}
+                  label={form.rateType}
+                  unit="%"
+                  hint={otherRate(form, rate)}
+                  value={rate}
+                  error={errors[`rate${i}`]}
+                  onChange={(rate) => setBracket(i, { rate })}
+                />
+              </div>
+            ))}
+            <Field
+              label="Pagos de intereses al año"
+              hint="12 es cada mes; 365, cada día"
+              {...field("paymentPeriodicity")}
+            />
+            <div className="columns">
+              <Field label="Mínimo" unit="€" hint="En blanco si no tiene" {...field("min")} />
+              <Field label="Máximo" unit="€" hint="En blanco si no tiene límite" {...field("max")} />
+            </div>
+            <FeeFields
+              idPrefix={id}
+              name="fee"
+              value={form.fee}
+              errors={errors}
+              hint={parent && `Aparte de la del plan, que se cambia al editar ${parent.provider.name}`}
+              onChange={(fee) => set({ fee })}
+            />
+            <fieldset>
+              <legend>Cuándo se pagan los impuestos</legend>
+              <label className="radio">
+                <input
+                  type="radio"
+                  name="taxTiming"
+                  checked={form.taxTiming === "year"}
+                  onChange={() => set({ taxTiming: "year" })}
+                />
+                Una vez al año
+              </label>
+              <label className="radio">
+                <input
+                  type="radio"
+                  name="taxTiming"
+                  checked={form.taxTiming === "payment"}
+                  onChange={() => set({ taxTiming: "payment" })}
+                />
+                En cada pago de intereses
+              </label>
+            </fieldset>
+            {!parent && (
+              <p className="hint">
+                Para poner {account ? "tramos" : "planes o tramos"} con distinto interés,{" "}
+                <button type="button" className="link" onClick={() => onEditJson(parsed.values)}>
+                  {account ? "edita el JSON" : "escribe el JSON"}
+                </button>
+                .
+              </p>
+            )}
+            <div className="dialog-actions">
+              {account && !parent && (
+                <button type="button" className="danger-text" onClick={() => setConfirmingDelete(true)}>
+                  Eliminar producto
+                </button>
+              )}
+              <button type="button" onClick={close}>
+                Cancelar
+              </button>
+              <button type="submit" className="primary">
+                {account ? "Guardar cambios" : "Añadir producto"}
+              </button>
+            </div>
+          </form>
+          {account && confirmingDelete && (
+            <ConfirmDialog
+              title={`¿Eliminar ${account.name}?`}
+              confirmLabel="Eliminar producto"
+              onConfirm={() => onDelete(account.id)}
+              onClose={() => setConfirmingDelete(false)}
+            >
+              Se quitará de la lista y no se puede deshacer.
+            </ConfirmDialog>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/** The rate the user didn't type, once there is enough to compute it. */
+function otherRate({ rateType, paymentPeriodicity }: AccountForm, text: string): string | undefined {
+  const rate = parsePercent(text).value;
+  const periodicity = parsePeriodicity(paymentPeriodicity).value;
+  if (rate === undefined || periodicity === undefined) return undefined;
+  return rateType === "TAE"
+    ? `Equivale a un TIN del ${formatPercent(toTin(rate, periodicity))}`
+    : `Equivale a una TAE del ${formatPercent(toTae(rate, periodicity))}`;
+}

@@ -1,13 +1,17 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import initialProductsJson from "./initialProducts.json";
-import { dataSchema, type Data, type Product } from "./schemas";
+import { dataSchema, getIds, type Account, type Data, type Product } from "./schemas";
+import { toVersion5 } from "./toVersion5";
 
 interface State extends Data {
   addProduct: (product: Product) => void;
-  updateProduct: (id: string, changes: Partial<Product>) => void;
+  replaceProduct: (id: string, product: Product) => void;
+  /** Wherever it is: by itself or in a plan. */
+  updateAccount: (account: Account) => void;
   deleteProduct: (id: string) => void;
-  toggleProduct: (id: string) => void;
+  /** Turns them on if any is off. If not, turns off the first. */
+  toggle: (...ids: string[]) => void;
   restoreProducts: () => void;
   setTotal: (total: number | null) => void;
   setTaxRate: (taxRate: number) => void;
@@ -17,7 +21,12 @@ interface State extends Data {
 const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
 const name = "intereses";
-const version = 4;
+const version = 5;
+
+const withoutStaleIds = ({ products, excluded }: Pick<Data, "products" | "excluded">) => {
+  const ids = products.flatMap(getIds);
+  return { products, excluded: excluded.filter((id) => ids.includes(id)) };
+};
 
 /** Why the changes aren't being saved. */
 export const useWarning = create<"unsaved" | "unreadable" | null>(() => null);
@@ -59,18 +68,32 @@ export const useStore = create<State>()(
       taxRate: 0.19,
       excluded: [],
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
-      updateProduct: (id, changes) =>
+      replaceProduct: (id, product) =>
+        set(({ products, excluded }) =>
+          withoutStaleIds({ products: products.map((old) => (old.id === id ? product : old)), excluded }),
+        ),
+      updateAccount: (account) => {
+        const update = (old: Account) => (old.id === account.id ? account : old);
         set(({ products }) => ({
-          products: products.map((product) => (product.id === id ? { ...product, ...changes } : product)),
-        })),
+          products: products.map((product) =>
+            product.kind === "account"
+              ? update(product)
+              : {
+                  ...product,
+                  plans: product.plans.map((plan) => ({ ...plan, accounts: plan.accounts.map(update) })),
+                },
+          ),
+        }));
+      },
       deleteProduct: (id) =>
-        set(({ products, excluded }) => ({
-          products: products.filter((product) => product.id !== id),
-          excluded: excluded.filter((excludedId) => excludedId !== id),
-        })),
-      toggleProduct: (id) =>
+        set(({ products, excluded }) =>
+          withoutStaleIds({ products: products.filter((product) => product.id !== id), excluded }),
+        ),
+      toggle: (...ids) =>
         set(({ excluded }) => ({
-          excluded: excluded.includes(id) ? excluded.filter((excludedId) => excludedId !== id) : [...excluded, id],
+          excluded: ids.some((id) => excluded.includes(id))
+            ? excluded.filter((id) => !ids.includes(id))
+            : [...excluded, ids[0]],
         })),
       restoreProducts: () => set({ products: initialProducts, excluded: [] }),
       setTotal: (total) => set({ total }),
@@ -88,6 +111,7 @@ export const useStore = create<State>()(
           const inactive = state.products.filter((product: any) => product.active === false);
           state.excluded = inactive.map((product: any) => product.id);
         }
+        if (savedVersion < 5) return toVersion5(state);
         return state;
       },
       merge: (saved, current) => (saved === undefined ? current : { ...current, ...dataSchema.parse(saved) }),

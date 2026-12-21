@@ -5,7 +5,7 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scaleOrdinal } from "@tanstack/charts/scales/ordinal";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { useMemo } from "react";
-import type { Simulation } from "./calc";
+import type { Share, Simulation } from "./calc";
 import { formatEuros, formatPercent } from "./numbers";
 
 export const CHART_HEIGHT = 260;
@@ -35,8 +35,8 @@ const wholeEuros = new Intl.NumberFormat("es-ES", {
 });
 
 /**
- * One step per funded product: the width is its money and the height is what that
- * money really yields, so the area is the interest.
+ * One step per account or plan with money: the width is its money and the height is what
+ * that money really yields, after the fee, so the area is the interest.
  */
 export function Staircase({ simulation, total }: Props) {
   const { definition, description } = useMemo(() => {
@@ -57,8 +57,18 @@ export function Staircase({ simulation, total }: Props) {
 function getSteps({ results, unallocated }: Simulation): Step[] {
   let end = 0;
   const steps = results
-    .filter((result) => result.allocated > 0)
-    .map(({ product: { id, name }, allocated: amount, interest }): Step => {
+    .flatMap((result): { id: string; name: string; share: Share }[] =>
+      "plans" in result
+        ? result.plans.map(({ plan, ...share }) => ({
+            id: plan.id,
+            name: `${result.provider.name}: ${plan.name}`,
+            share,
+          }))
+        : [{ id: result.account.id, name: result.account.name, share: result }],
+    )
+    .filter(({ share }) => share.allocated > 0)
+    .sort((a, b) => b.share.interest / b.share.allocated - a.share.interest / a.share.allocated)
+    .map(({ id, name, share: { allocated: amount, interest } }): Step => {
       const start = end;
       end += amount;
       return { id, name, start, end, amount, interest, rate: interest / amount };

@@ -1,17 +1,21 @@
-import type { Result, Simulation } from "./calc";
-import { formatEuros, formatPercent } from "./numbers";
-import type { Product } from "./schemas";
+import type { AccountResult, ProductResult, Share, Simulation } from "./calc";
+import { formatEuros, formatNumber, formatPercent, formatPercentRange } from "./numbers";
+import type { Account, Plan, Provider } from "./schemas";
 import { useStore } from "./store";
 
-interface Props {
+interface Handlers {
+  onEditAccount: (account: Account, parent?: { provider: Provider; plan: Plan }) => void;
+  onEditProvider: (provider: Provider) => void;
+}
+
+interface Props extends Handlers {
   simulation: Simulation;
   /** False while there is no total: there are no amounts to show. */
   showAmounts: boolean;
-  onEdit: (product: Product) => void;
 }
 
 // The explicit roles keep the table's semantics on phones, where CSS turns the rows into grids.
-export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
+export function ResultsTable({ simulation, showAmounts, ...handlers }: Props) {
   return (
     <table role="table" aria-labelledby="products-title">
       <thead role="rowgroup">
@@ -50,7 +54,7 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
       </thead>
       <tbody role="rowgroup">
         {simulation.results.map((result) => (
-          <Row key={result.product.id} result={result} showAmounts={showAmounts} onEdit={onEdit} />
+          <ProductRows key={getId(result)} result={result} showAmounts={showAmounts} {...handlers} />
         ))}
       </tbody>
       {showAmounts && (
@@ -73,40 +77,168 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
   );
 }
 
-function Row({ result, showAmounts, onEdit }: { result: Result } & Omit<Props, "simulation">) {
-  const { product, allocated, interest } = result;
-  const active = useStore((state) => !state.excluded.includes(product.id));
-  const toggleProduct = useStore((state) => state.toggleProduct);
-  const note = explain(result);
+const getId = (result: ProductResult) => ("plans" in result ? result.provider.id : result.account.id);
+
+interface ProductRowsProps extends Handlers {
+  result: ProductResult;
+  showAmounts: boolean;
+}
+
+function ProductRows({ result, showAmounts, onEditAccount, onEditProvider }: ProductRowsProps) {
+  if (!("plans" in result)) {
+    const { account, yearlyFee } = result;
+    return (
+      <Row
+        ids={[account.id]}
+        name={account.name}
+        account={result}
+        share={result}
+        yearlyFee={yearlyFee}
+        showAmounts={showAmounts}
+        onEdit={() => onEditAccount(account)}
+      />
+    );
+  }
+
+  const { provider, plans } = result;
+  const chosen = plans.find(({ allocated }) => allocated > 0);
   return (
-    <tr role="row" className={allocated > 0 ? "funded" : active ? undefined : "off"}>
+    <>
+      <ProviderRow provider={provider} chosen={chosen?.plan} showAmounts={showAmounts} onEdit={onEditProvider} />
+      {plans.map((planResult) => {
+        const { plan, accounts, yearlyFee } = planResult;
+        const only = accounts.length === 1 ? accounts[0] : undefined;
+        return [
+          <Row
+            key={plan.id}
+            level={1}
+            parentIds={[provider.id]}
+            // With a single account, both are the same row.
+            ids={only ? [plan.id, only.account.id] : [plan.id]}
+            name={plan.name}
+            fullName={`${provider.name}, ${plan.name}`}
+            detail={only?.account.name}
+            account={only}
+            share={{ ...planResult, skipped: planResult.skipped ?? only?.skipped ?? null }}
+            yearlyFee={yearlyFee + (only?.yearlyFee ?? 0)}
+            isPlan
+            showAmounts={showAmounts}
+            onEdit={() => (only ? onEditAccount(only.account, { provider, plan }) : onEditProvider(provider))}
+          />,
+          ...(only ? [] : accounts).map((accountResult) => (
+            <Row
+              key={accountResult.account.id}
+              level={2}
+              parentIds={[provider.id, plan.id]}
+              ids={[accountResult.account.id]}
+              name={accountResult.account.name}
+              fullName={`${provider.name}, ${plan.name}, ${accountResult.account.name}`}
+              account={accountResult}
+              share={accountResult}
+              yearlyFee={accountResult.yearlyFee || undefined}
+              showAmounts={showAmounts}
+              onEdit={() => onEditAccount(accountResult.account, { provider, plan })}
+            />
+          )),
+        ];
+      })}
+    </>
+  );
+}
+
+interface ProviderRowProps {
+  provider: Provider;
+  chosen: Plan | undefined;
+  showAmounts: boolean;
+  onEdit: (provider: Provider) => void;
+}
+
+function ProviderRow({ provider, chosen, showAmounts, onEdit }: ProviderRowProps) {
+  const active = useStore(({ excluded }) => !excluded.includes(provider.id));
+  return (
+    <tr role="row" className={`provider${active ? "" : " off"}`}>
       <td role="cell" className="toggle">
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={`Usar ${product.name}`}
-          checked={active}
-          onChange={() => toggleProduct(product.id)}
-        />
+        <Toggle ids={[provider.id]} name={provider.name} checked={active} />
+      </td>
+      <th role="rowheader" scope="row" className="name" colSpan={showAmounts ? 8 : 6}>
+        {provider.name}
+        <small>{chosen ? `Plan elegido: ${chosen.name}` : "Se usa un plan como mucho"}</small>
+      </th>
+      <td role="cell" className="edit">
+        <EditButton id={provider.id} name={provider.name} onClick={() => onEdit(provider)} />
+      </td>
+    </tr>
+  );
+}
+
+interface RowProps {
+  /** How deep it is in its product. */
+  level?: 0 | 1 | 2;
+  parentIds?: string[];
+  /** What the switch turns on and off. The first one is the row's own. */
+  ids: string[];
+  name: string;
+  /** With its provider and plan, for screen readers. */
+  fullName?: string;
+  detail?: string;
+  /** Leave out if the row is a plan with several accounts, which have their own rows. */
+  account?: AccountResult;
+  share: Share;
+  yearlyFee?: number;
+  isPlan?: boolean;
+  showAmounts: boolean;
+  onEdit: () => void;
+}
+
+function Row({
+  level = 0,
+  parentIds = [],
+  ids,
+  name,
+  fullName = name,
+  detail,
+  account,
+  share,
+  yearlyFee,
+  isPlan = false,
+  showAmounts,
+  onEdit,
+}: RowProps) {
+  const checked = useStore(({ excluded }) => !ids.some((id) => excluded.includes(id)));
+  const parentActive = useStore(({ excluded }) => !parentIds.some((id) => excluded.includes(id)));
+  const { allocated, interest } = share;
+  const state = allocated > 0 ? "funded" : checked && parentActive ? "" : "off";
+  const note = explain(share, isPlan, yearlyFee, account?.account);
+  return (
+    <tr role="row" className={`level-${level} ${state}`}>
+      <td role="cell" className="toggle">
+        <Toggle ids={ids} name={fullName} checked={checked} disabled={!parentActive} />
       </td>
       <th role="rowheader" scope="row" className="name">
-        {product.name}
+        {name}
+        {detail && <small>{detail}</small>}
+        {account && account.brackets.length > 1 && <Brackets {...account} />}
         {note && <small>{note}</small>}
       </th>
       <td role="cell" className="number detail" data-label="TAE">
-        {formatPercent(result.tae)}
+        {account && formatRates(account.brackets.map(({ tae }) => tae))}
       </td>
       <td role="cell" className="number detail" data-label="TIN">
-        {formatPercent(result.tin)}
+        {account && formatRates(account.brackets.map(({ tin }) => tin))}
       </td>
       <td role="cell" className="number detail" data-label="Máximo">
-        {product.max === null ? "Sin límite" : formatEuros(product.max)}
+        {account && (
+          <>
+            {account.account.max === null ? "Sin límite" : formatEuros(account.account.max)}
+            {account.account.min !== null && <small>Mín. {formatEuros(account.account.min)}</small>}
+          </>
+        )}
       </td>
       <td role="cell" className="number net-rate" data-label="TAE tras imp.">
-        {formatPercent(result.netRate)}
+        {account && formatRates(account.brackets.map(({ netRate }) => netRate))}
       </td>
       <td role="cell" className="number detail" data-label="Comisión al año">
-        {formatEuros(result.yearlyFees)}
+        {yearlyFee !== undefined && formatEuros(yearlyFee)}
       </td>
       {showAmounts && (
         <>
@@ -119,23 +251,74 @@ function Row({ result, showAmounts, onEdit }: { result: Result } & Omit<Props, "
         </>
       )}
       <td role="cell" className="edit">
-        <button
-          type="button"
-          id={`edit-${product.id}`}
-          aria-label={`Editar ${product.name}`}
-          onClick={() => onEdit(product)}
-        >
-          Editar
-        </button>
+        <EditButton id={account?.account.id ?? ids[0]} name={fullName} onClick={onEdit} />
       </td>
     </tr>
   );
 }
 
-function explain({ skipped }: Result): string | null {
+interface ToggleProps {
+  ids: string[];
+  name: string;
+  checked: boolean;
+  disabled?: boolean;
+}
+
+function Toggle({ ids, name, checked, disabled }: ToggleProps) {
+  const toggle = useStore((state) => state.toggle);
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      aria-label={`Usar ${name}`}
+      checked={checked}
+      disabled={disabled}
+      onChange={() => toggle(...ids)}
+    />
+  );
+}
+
+function EditButton({ id, name, onClick }: { id: string; name: string; onClick: () => void }) {
+  return (
+    <button type="button" id={`edit-${id}`} aria-label={`Editar ${name}`} onClick={onClick}>
+      Editar
+    </button>
+  );
+}
+
+/** Each rate is only for the money in its bracket. */
+function Brackets({ account, brackets }: AccountResult) {
+  return (
+    <small>
+      Por tramos ({account.rate.periodicity === 1 ? "TAE" : "TIN"}):{" "}
+      {brackets
+        .map(({ from, size, tae, tin }, i) => {
+          const rate = formatPercent(account.rate.periodicity === 1 ? tae : tin);
+          return i === brackets.length - 1 ? `${rate} a partir de ahí` : `${rate} hasta ${formatNumber(from + size)} €`;
+        })
+        .join("; ")}
+      .
+    </small>
+  );
+}
+
+function formatRates(rates: number[]): string {
+  return formatPercentRange(Math.min(...rates), Math.max(...rates));
+}
+
+function explain({ skipped }: Share, isPlan: boolean, yearlyFee = 0, account?: Account): string | null {
   if (skipped === null) return null;
-  if (skipped.reason === "no-return") return "No recibe dinero porque no rinde nada después de impuestos.";
+  const start = isPlan ? "No se usa porque" : "No recibe dinero porque";
+  if (skipped.reason === "no-return") return `${start} no rinde nada después de impuestos.`;
+  const hasBrackets = typeof account?.rate.interest === "object";
+  if (skipped.loss === null) {
+    return `${start} tu dinero no llega ${hasBrackets && !account.min ? "al tramo que más rinde" : "al mínimo"}.`;
+  }
+  const limits = [yearlyFee > 0 && "su comisión", account?.min && "su mínimo", hasBrackets && "sus tramos"].filter(
+    Boolean,
+  );
+  const why = limits.length > 0 ? `, con ${limits.join(" y ")},` : "";
   return skipped.loss < 0.005
-    ? "No recibe dinero porque, con su comisión, no ganarías más en total."
-    : `No recibe dinero porque, con su comisión, ganarías ${formatEuros(skipped.loss)} menos al año en total.`;
+    ? `${start}${why} no ganarías más en total.`
+    : `${start}${why} ganarías ${formatEuros(skipped.loss)} menos al año en total.`;
 }

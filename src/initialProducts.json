@@ -1,200 +1,471 @@
 [
   {
+    "kind": "account",
     "id": "monzo-potenciado",
     "name": "Monzo (Potenciado)",
-    "rateType": "TAE",
-    "rate": 0.04,
-    "paymentsPerYear": 12,
+    "rate": {
+      "interest": 0.04,
+      "periodicity": 1
+    },
+    "paymentPeriodicity": 12,
+    "taxTiming": "year",
+    "min": null,
     "max": 5000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "fee": null
   },
   {
-    "id": "b100-health-condiciones",
-    "name": "B100 Health (con condiciones)",
-    "rateType": "TAE",
-    "rate": 0.034,
-    "paymentsPerYear": 12,
-    "max": 17000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
-    "id": "bunq-over",
-    "name": "Bunq (Over threshold)",
-    "rateType": "TIN",
-    "rate": 0.0311,
-    "paymentsPerYear": 52,
-    "max": 100000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
-    "id": "myinvestor-12",
-    "name": "Myinvestor 12meses Premium",
-    "rateType": "TAE",
-    "rate": 0.035,
-    "paymentsPerYear": 1,
-    "max": 25000,
-    "monthlyFee": 7.99,
-    "yearlyFee": 0,
-    "taxTiming": "payment"
-  },
-  {
-    "id": "b100-health",
+    "kind": "provider",
+    "id": "b100-health-planes",
     "name": "B100 Health",
-    "rateType": "TAE",
-    "rate": 0.0285,
-    "paymentsPerYear": 12,
-    "max": 17000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "plans": [
+      {
+        "id": "b100-health-con-condiciones",
+        "name": "Con condiciones (si las cumples)",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "b100-health-con-condiciones-cuenta",
+            "name": "Cuenta Health",
+            "rate": {
+              "interest": 0.034,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 12,
+            "taxTiming": "year",
+            "min": null,
+            "max": 17000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "b100-health-sin-condiciones",
+        "name": "Sin condiciones",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "b100-health-sin-condiciones-cuenta",
+            "name": "Cuenta Health",
+            "rate": {
+              "interest": 0.0285,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 12,
+            "taxTiming": "year",
+            "min": null,
+            "max": 17000,
+            "fee": null
+          }
+        ]
+      }
+    ]
   },
   {
-    "id": "myinvestor-3",
-    "name": "MyInvestor 3mes Premium",
-    "rateType": "TAE",
-    "rate": 0.03,
-    "paymentsPerYear": 4,
-    "max": 25000,
-    "monthlyFee": 7.99,
-    "yearlyFee": 0,
-    "taxTiming": "payment"
+    "kind": "account",
+    "id": "bunq",
+    "name": "bunq",
+    "rate": {
+      "interest": [
+        {
+          "from": 0,
+          "interest": 0.0161
+        },
+        {
+          "from": 10000,
+          "interest": 0.0151
+        },
+        {
+          "from": 40000,
+          "interest": 0.0311
+        }
+      ],
+      "periodicity": 52
+    },
+    "paymentPeriodicity": 52,
+    "taxTiming": "year",
+    "min": null,
+    "max": 100000,
+    "fee": null
   },
   {
+    "kind": "provider",
+    "id": "myinvestor",
+    "name": "MyInvestor",
+    "plans": [
+      {
+        "id": "myinvestor-gratis",
+        "name": "Gratis",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "myinvestor-gratis-corriente",
+            "name": "Corriente",
+            "rate": {
+              "interest": 0.003,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 12,
+            "taxTiming": "year",
+            "min": null,
+            "max": 70000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "myinvestor-premium",
+        "name": "Premium",
+        "fee": {
+          "amount": 7.99,
+          "periodicity": 12
+        },
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "myinvestor-premium-corriente",
+            "name": "Corriente",
+            "rate": {
+              "interest": 0.026,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 12,
+            "taxTiming": "year",
+            "min": null,
+            "max": 70000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-premium-3",
+            "name": "Depósito a 3 meses",
+            "rate": {
+              "interest": 0.0325,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 4,
+            "taxTiming": "payment",
+            "min": 1000,
+            "max": 25000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-premium-12",
+            "name": "Depósito a 12 meses",
+            "rate": {
+              "interest": 0.035,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 1,
+            "taxTiming": "payment",
+            "min": 1000,
+            "max": 25000,
+            "fee": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "account",
     "id": "monzo",
     "name": "Monzo",
-    "rateType": "TAE",
-    "rate": 0.025,
-    "paymentsPerYear": 12,
+    "rate": {
+      "interest": 0.025,
+      "periodicity": 1
+    },
+    "paymentPeriodicity": 12,
+    "taxTiming": "year",
+    "min": null,
     "max": 100000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "fee": null
   },
   {
-    "id": "myinvestor-corriente",
-    "name": "MyInvestor Corriente Premium",
-    "rateType": "TAE",
-    "rate": 0.026,
-    "paymentsPerYear": 12,
-    "max": 70000,
-    "monthlyFee": 7.99,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "kind": "provider",
+    "id": "myinvestor-depositos",
+    "name": "MyInvestor depósitos",
+    "plans": [
+      {
+        "id": "myinvestor-con-cartera",
+        "name": "Con cartera automatizada (desde 150 €)",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "myinvestor-1-con-cartera",
+            "name": "Depósito a 1 mes",
+            "rate": {
+              "interest": 0.025,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 12,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-3-con-cartera",
+            "name": "Depósito a 3 meses",
+            "rate": {
+              "interest": 0.0275,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 4,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-6-con-cartera",
+            "name": "Depósito a 6 meses",
+            "rate": {
+              "interest": 0.03,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 2,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-12-con-cartera",
+            "name": "Depósito a 12 meses",
+            "rate": {
+              "interest": 0.031,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 1,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "myinvestor-sin-cartera",
+        "name": "Sin cartera automatizada",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "myinvestor-1-sin-cartera",
+            "name": "Depósito a 1 mes",
+            "rate": {
+              "interest": 0.0225,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 12,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-3-sin-cartera",
+            "name": "Depósito a 3 meses",
+            "rate": {
+              "interest": 0.025,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 4,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-6-sin-cartera",
+            "name": "Depósito a 6 meses",
+            "rate": {
+              "interest": 0.0275,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 2,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          },
+          {
+            "kind": "account",
+            "id": "myinvestor-12-sin-cartera",
+            "name": "Depósito a 12 meses",
+            "rate": {
+              "interest": 0.03,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 1,
+            "taxTiming": "payment",
+            "min": 10000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      }
+    ]
   },
   {
-    "id": "myinvestor-1",
-    "name": "MyInvestor 1mes",
-    "rateType": "TAE",
-    "rate": 0.02,
-    "paymentsPerYear": 12,
-    "max": 100000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "payment"
-  },
-  {
-    "id": "rev-metal",
-    "name": "Rev Metal",
-    "rateType": "TAE",
-    "rate": 0.0202,
-    "paymentsPerYear": 365,
-    "max": 100000,
-    "monthlyFee": 15.99,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
+    "kind": "account",
     "id": "b100-save",
     "name": "B100 Save",
-    "rateType": "TIN",
-    "rate": 0.01737,
-    "paymentsPerYear": 12,
+    "rate": {
+      "interest": 0.01737,
+      "periodicity": 12
+    },
+    "paymentPeriodicity": 12,
+    "taxTiming": "year",
+    "min": null,
     "max": 100000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "fee": null
   },
   {
-    "id": "bunq-10k",
-    "name": "Bunq (<10k)",
-    "rateType": "TIN",
-    "rate": 0.0161,
-    "paymentsPerYear": 52,
-    "max": 10000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
-    "id": "rev-ultra",
-    "name": "Rev Ultra",
-    "rateType": "TAE",
-    "rate": 0.0227,
-    "paymentsPerYear": 365,
-    "max": 100000,
-    "monthlyFee": 45,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
-    "id": "bunq-under",
-    "name": "Bunq (Under threshold)",
-    "rateType": "TIN",
-    "rate": 0.0151,
-    "paymentsPerYear": 52,
-    "max": 40000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
+    "kind": "account",
     "id": "indexa",
     "name": "Indexa",
-    "rateType": "TIN",
-    "rate": 0.015,
-    "paymentsPerYear": 4,
+    "rate": {
+      "interest": 0.015,
+      "periodicity": 4
+    },
+    "paymentPeriodicity": 4,
+    "taxTiming": "year",
+    "min": null,
     "max": null,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "fee": null
   },
   {
-    "id": "rev-premium",
-    "name": "Rev Premium",
-    "rateType": "TAE",
-    "rate": 0.0151,
-    "paymentsPerYear": 365,
-    "max": 100000,
-    "monthlyFee": 8.99,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
-    "id": "rev-standard",
-    "name": "Rev Standard",
-    "rateType": "TAE",
-    "rate": 0.0125,
-    "paymentsPerYear": 365,
-    "max": 100000,
-    "monthlyFee": 0,
-    "yearlyFee": 0,
-    "taxTiming": "year"
-  },
-  {
-    "id": "rev-plus",
-    "name": "Rev Plus",
-    "rateType": "TAE",
-    "rate": 0.0125,
-    "paymentsPerYear": 365,
-    "max": 100000,
-    "monthlyFee": 3.99,
-    "yearlyFee": 0,
-    "taxTiming": "year"
+    "kind": "provider",
+    "id": "revolut",
+    "name": "Revolut",
+    "plans": [
+      {
+        "id": "revolut-standard",
+        "name": "Standard",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "revolut-standard-cuenta",
+            "name": "Cuenta remunerada",
+            "rate": {
+              "interest": 0.0125,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 365,
+            "taxTiming": "year",
+            "min": null,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "revolut-plus",
+        "name": "Plus",
+        "fee": {
+          "amount": 3.99,
+          "periodicity": 12
+        },
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "revolut-plus-cuenta",
+            "name": "Cuenta remunerada",
+            "rate": {
+              "interest": 0.0125,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 365,
+            "taxTiming": "year",
+            "min": null,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "revolut-premium",
+        "name": "Premium",
+        "fee": {
+          "amount": 8.99,
+          "periodicity": 12
+        },
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "revolut-premium-cuenta",
+            "name": "Cuenta remunerada",
+            "rate": {
+              "interest": 0.0151,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 365,
+            "taxTiming": "year",
+            "min": null,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "revolut-metal",
+        "name": "Metal",
+        "fee": {
+          "amount": 15.99,
+          "periodicity": 12
+        },
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "revolut-metal-cuenta",
+            "name": "Cuenta remunerada",
+            "rate": {
+              "interest": 0.0202,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 365,
+            "taxTiming": "year",
+            "min": null,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "revolut-ultra",
+        "name": "Ultra",
+        "fee": {
+          "amount": 45,
+          "periodicity": 12
+        },
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "revolut-ultra-cuenta",
+            "name": "Cuenta remunerada",
+            "rate": {
+              "interest": 0.0227,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 365,
+            "taxTiming": "year",
+            "min": null,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      }
+    ]
   }
 ]
