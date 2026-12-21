@@ -162,6 +162,11 @@ button.icon:focus-visible::after {
   }
 }
 
+/* Its popover is open. */
+button.icon:has(+ :popover-open)::after {
+  display: none;
+}
+
 button.link {
   min-height: 0;
   padding: 0;
@@ -320,6 +325,10 @@ thead th {
   font-size: 0.875rem;
 }
 
+thead .icon {
+  margin: -0.75rem -0.5rem -0.75rem 0.3rem;
+}
+
 .number {
   text-align: right;
   white-space: nowrap;
@@ -459,7 +468,7 @@ thead th {
 /* Where it isn't supported, it opens in the middle of the screen. */
 @supports (position-area: bottom) {
   .info {
-    margin: 0.25rem 0;
+    margin: 0.25rem 1rem;
     position-area: bottom;
     position-try-fallbacks: flip-block;
   }
@@ -649,6 +658,7 @@ fieldset {
   }
 
   table,
+  thead,
   tbody,
   tfoot {
     display: block;
@@ -663,7 +673,13 @@ fieldset {
     --amount: 0rem;
   }
 
-  thead {
+  thead tr {
+    display: flex;
+    padding: 0.6rem 0.75rem;
+  }
+
+  /* Each row has its own labels. */
+  thead th:not(:has(.icon)) {
     position: absolute;
     width: 1px;
     height: 1px;

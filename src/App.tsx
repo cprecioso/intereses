@@ -216,11 +216,10 @@ export function App() {
           <ResultsTable simulation={simulation} showAmounts={total !== null} onEdit={editRow} />
         )}
         <p className="footnote">
-          La lista está ordenada por TAE neta: la que queda después de impuestos, sin descontar la comisión. Si hay
-          tramos, es la media del dinero que recibe la cuenta o, si no recibe, la de su máximo. De cada proveedor se usa
-          un plan como mucho, y una comisión compartida se paga una vez por todo el plan.
+          La lista está ordenada por TAE neta. De cada proveedor se usa un plan como mucho, y una comisión compartida se
+          paga una vez por todo el plan.
           {total !== null &&
-            " El interés neto de cada fila es el de un año, también antes de la comisión, que se descuenta abajo. Se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
+            " El interés neto de cada fila es el de un año, antes de la comisión, que se descuenta abajo. Se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
         </p>
       </section>
 
