@@ -41,8 +41,10 @@ export interface BracketRate {
   from: Amount;
   /** Euros that fit. 0 = it starts over the account's maximum. Infinity = no limit. NaN = a value is missing. */
   size: number;
-  /** Yearly return after tax and before fees. */
+  /** Yearly return after tax and before fees, while the interest fits in the bracket. */
   rate: number;
+  /** What each payment adds to the balance, as a fraction. */
+  paymentRate: number;
 }
 
 /** An account or, until the user chooses its plan, a whole provider. */
@@ -109,8 +111,10 @@ export function splitMoney(products: Product[], total: number | null, excluded: 
   const planOptions = products.flatMap((product): PlanOption[] =>
     product.kind === "provider" ? product.plans.map(({ fee }) => ({ provider: product.id, fee: perYear(fee) })) : [],
   );
-  const options = accounts.map(({ account, parent }): Option => ({
-    brackets: getBrackets(account).filter(({ size }) => size > 0),
+  const brackets = accounts.map(({ account }) => getBrackets(account).filter(({ size }) => size > 0));
+  const options = accounts.map(({ account, parent }, i): Option => ({
+    brackets: getPieces(account, brackets[i], total),
+    getInterest: (amount) => getYearlyInterest(account, brackets[i], amount),
     min: toNumber(account.min ?? 0),
     fee: perYear(account.fee),
     plan: parent ? plans.indexOf(parent.plan) : null,
@@ -119,8 +123,10 @@ export function splitMoney(products: Product[], total: number | null, excluded: 
   const allocated = roundToCents(amounts.reduce((sum, amount) => sum + amount, 0));
   const unallocated = roundToCents(total - allocated);
 
-  const gross = options.map(({ brackets }, i) => getInterest(brackets, amounts[i]));
-  const lowestUsedRate = Math.min(...gross.flatMap((interest, i) => (amounts[i] > 0 ? [interest / amounts[i]] : [])));
+  const gross = options.map(({ getInterest }, i) => getInterest(amounts[i]));
+  const lowestUsedRate = Math.min(
+    ...amounts.flatMap((amount, i) => (amount > 0 ? [getInterest(brackets[i], amount) / amount] : [])),
+  );
 
   const shares: Record<string, Share> = {};
   const addShare = (id: string, i: number, fees: number) => {
@@ -138,8 +144,8 @@ export function splitMoney(products: Product[], total: number | null, excluded: 
   });
 
   function whySkipped(i: number, total: number): Skipped | null {
-    const { brackets, min, fee, plan } = options[i];
-    const bestRate = Math.max(...brackets.map(({ rate }) => rate));
+    const { min, fee, plan } = options[i];
+    const bestRate = Math.max(...brackets[i].map(({ rate }) => rate));
     if (bestRate <= 0) return unallocated > 0 ? { reason: "no-return" } : null;
     if (!optimal || (unallocated === 0 && bestRate <= lowestUsedRate + 1e-9)) return null;
     const usedPlan = plans.find(
@@ -202,12 +208,68 @@ export function getRate(
   return Number.isNaN(rate) ? undefined : rate;
 }
 
+/** What an amount gets if each part of it earns the rate of its bracket. */
 function getInterest(brackets: Option["brackets"], amount: number): number {
   let left = amount;
   return brackets.reduce((interest, { size, rate }) => {
     const part = Math.min(left, size);
     left -= part;
     return interest + part * rate;
+  }, 0);
+}
+
+/** After tax and before fees, payment by payment. What is above the maximum earns nothing. */
+function getYearlyInterest({ paymentPeriodicity, taxTiming }: Account, brackets: BracketRate[], amount: number) {
+  const payments = brackets.map(({ size, paymentRate }) => ({ size, rate: paymentRate }));
+  let interest = 0;
+  for (let i = 0; i < paymentPeriodicity; i++) interest += getInterest(payments, amount + interest);
+  return taxTiming === "year" ? interest * (1 - TAX_RATE) : interest;
+}
+
+/** Yearly euros. */
+const MAX_PIECE_ERROR = 0.01;
+
+/** The yearly interest up to the total as straight lines, for the solver. Joins those that are almost the same line. */
+function getPieces(account: Account, brackets: BracketRate[], total: number): Option["brackets"] {
+  // It bends at each amount that some payment turns into the end of a bracket.
+  const bends = new Set<number>();
+  let end = 0;
+  for (const { size } of brackets) {
+    end += size;
+    let balance = end;
+    for (let i = 0; i < account.paymentPeriodicity && end < Infinity; i++) {
+      bends.add(roundToCents(balance));
+      balance = getBalanceBefore(brackets, balance);
+    }
+  }
+  const last = Math.min(end, total);
+  const amounts = [0, ...[...bends].filter((amount) => amount > 0 && amount < last).sort((a, b) => a - b), last];
+  const interests = amounts.map((amount) => getYearlyInterest(account, brackets, amount));
+  const getSlope = (from: number, to: number) => (interests[to] - interests[from]) / (amounts[to] - amounts[from]);
+  const isStraight = (from: number, to: number) => {
+    const slope = getSlope(from, to);
+    for (let i = from + 1; i < to; i++) {
+      const error = interests[from] + slope * (amounts[i] - amounts[from]) - interests[i];
+      if (Math.abs(error) > MAX_PIECE_ERROR) return false;
+    }
+    return true;
+  };
+
+  const pieces: Option["brackets"] = [];
+  for (let from = 0, to = 1; to < amounts.length; from = to++) {
+    while (to + 1 < amounts.length && isStraight(from, to + 1)) to++;
+    pieces.push({ size: amounts[to] - amounts[from], rate: round(getSlope(from, to)) });
+  }
+  return pieces;
+}
+
+/** The balance that a payment turns into this one. */
+function getBalanceBefore(brackets: BracketRate[], balance: number): number {
+  let left = balance;
+  return brackets.reduce((before, { size, paymentRate }) => {
+    const part = Math.min(size, left / (1 + paymentRate));
+    left -= part * (1 + paymentRate);
+    return before + part;
   }, 0);
 }
 
@@ -227,11 +289,13 @@ export function getBrackets(account: Account): BracketRate[] {
   const brackets = typeof rate.interest === "number" ? [{ from: 0, interest: rate.interest }] : rate.interest;
   return brackets.map(({ from, interest }, i) => {
     const tae = toTae(interest, rate.periodicity);
-    const tin = toTin(tae, paymentPeriodicity);
+    const taxAtPayment = taxTiming === "payment" ? TAX_RATE : 0;
+    const paymentRate = (toTin(tae, paymentPeriodicity) / paymentPeriodicity) * (1 - taxAtPayment);
     return {
       from,
       size: Math.max(0, Math.min(toNumber(brackets[i + 1]?.from ?? Infinity), max) - toNumber(from)),
-      rate: round(taxTiming === "payment" ? toTae(tin * (1 - TAX_RATE), paymentPeriodicity) : tae * (1 - TAX_RATE)),
+      rate: round(taxTiming === "payment" ? (1 + paymentRate) ** paymentPeriodicity - 1 : tae * (1 - TAX_RATE)),
+      paymentRate,
     };
   });
 }

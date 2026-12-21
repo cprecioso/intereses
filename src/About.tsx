@@ -42,7 +42,10 @@ export function About() {
           <li>Los intereses no cambian en todo el año.</li>
           <li>Pones todo el dinero el primer día y no lo sacas.</li>
           <li>Cuando acaba un depósito, lo renuevas al mismo interés.</li>
-          <li>Los intereses dan más intereses, aunque pasen del máximo.</li>
+          <li>
+            Los intereses se quedan en la cuenta y dan más intereses, salvo lo que pasa del máximo. Por eso una cuenta
+            llena gana algo menos que su TAE neta, y a veces conviene no llenarla del todo.
+          </li>
         </ul>
       </div>
       <div>

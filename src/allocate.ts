@@ -9,8 +9,10 @@ interface Bracket {
 
 /** Something that can hold money. */
 export interface Option {
-  /** They fill in this order. */
+  /** They fill in this order. Their interest can be up to a cent off. */
   brackets: Bracket[];
+  /** The exact yearly interest of an amount, before fees. */
+  getInterest: (amount: number) => number;
   /** It holds nothing, or at least this. */
   min: number;
   /** Euros a year, paid in full if it holds any money. */
@@ -56,11 +58,11 @@ const TIE = 1e-6;
  */
 export function allocate(options: Option[], plans: PlanOption[], total: number): Allocation {
   let ways = options.flatMap((option, i) => getWays(option, i, total)).filter((way) => mostInterest(way, total) > 0);
-  let best = findBest(options.length, ways, plans, total);
+  let best = findBest(options, ways, plans, total);
   for (let i = options.length - 1; i >= 0 && best.optimal; i--) {
     const others = ways.filter((way) => way.option !== i);
     if (best.amounts[i] > 0) {
-      const without = findBest(options.length, others, plans, total);
+      const without = findBest(options, others, plans, total);
       if (!without.optimal || without.interest < best.interest - TIE) continue;
       best = without;
     }
@@ -78,7 +80,7 @@ export function interestUsing(option: number, options: Option[], plans: PlanOpti
       way.option === option ? canBeEmpty || way.fixed > 0 || way.yields < 0 : mostInterest(way, total) > 0,
     );
   if (!ways.some((way) => way.option === option)) return null;
-  const { optimal, interest } = findBest(options.length, ways, plans, total, option);
+  const { optimal, interest } = findBest(options, ways, plans, total, option);
   return optimal ? interest : null;
 }
 
@@ -119,7 +121,7 @@ function mostInterest({ fixed, yields, room }: Way, total: number): number {
  * a fee or alternatives. Everything is relative to the total, because the solver gets
  * large totals wrong if the model is in euros.
  */
-function findBest(count: number, ways: Way[], plans: PlanOption[], total: number, required?: number): Allocation {
+function findBest(options: Option[], ways: Way[], plans: PlanOption[], total: number, required?: number): Allocation {
   const constraints = new Map<string, { min?: number; max?: number }>([["total", { max: 1 }]]);
   const variables = new Map<string, Record<string, number>>();
   const binaries: string[] = [];
@@ -165,22 +167,22 @@ function findBest(count: number, ways: Way[], plans: PlanOption[], total: number
     (way, w) => (way.plan === null || yes.has(`plan ${way.plan}`)) && (!isYesNo(way, ways) || yes.has(`way ${w}`)),
   );
   const fees = plans.reduce((sum, { fee }, p) => sum + (yes.has(`plan ${p}`) ? fee : 0), 0);
-  return fill(count, chosen, fees, total, solution.status === "optimal");
+  return fill(options, chosen, fees, total, solution.status === "optimal");
 }
 
 function isYesNo({ option, fixed, yields }: Way, ways: Way[]): boolean {
   return fixed > 0 || yields < 0 || ways.filter((way) => way.option === option).length > 1;
 }
 
-/** Once the yes/no decisions are made, filling by rate is optimal, and exact to the cent. */
-function fill(count: number, chosen: Way[], fees: number, total: number, optimal: boolean): Allocation {
-  const amounts = Array<number>(count).fill(0);
+/** Once the yes/no decisions are made, filling by rate is optimal. */
+function fill(options: Option[], chosen: Way[], fees: number, total: number, optimal: boolean): Allocation {
+  const amounts = Array<number>(options.length).fill(0);
   let left = total;
   let interest = -fees;
-  for (const { option, fixed, yields } of chosen) {
+  for (const { option, fixed } of chosen) {
     amounts[option] = fixed;
     left = roundToCents(left - fixed);
-    interest += yields;
+    interest -= options[option].fee;
   }
   const room = chosen.flatMap(({ option, room }) => room.map((bracket) => ({ option, ...bracket })));
   for (const { option, size, rate } of room.sort((a, b) => b.rate - a.rate)) {
@@ -188,8 +190,8 @@ function fill(count: number, chosen: Way[], fees: number, total: number, optimal
     const amount = Math.min(left, size);
     amounts[option] = roundToCents(amounts[option] + amount);
     left = roundToCents(left - amount);
-    interest += amount * rate;
   }
+  options.forEach(({ getInterest }, i) => (interest += getInterest(amounts[i])));
   return { amounts, interest, optimal };
 }
 

@@ -37,11 +37,12 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
             TAE neta
             <Info label="Cómo se calcula la TAE neta" tooltip="Ver cómo se calcula">
               Es el porcentaje que ganas en un año después de impuestos, contando con que los intereses de cada pago
-              también dan intereses. Parte de la TAE o el TIN del producto y resta los impuestos una vez al año o en
-              cada pago, según el producto. Supone unos impuestos del {formatNumber(TAX_RATE * 100)}&nbsp;%, los de los
-              primeros 6.000&nbsp;€ al año de rentas del ahorro en España; el resto paga más. Por ejemplo, con impuestos
-              una vez al año, una TAE del 4&nbsp;% se queda en el {formatPercent(0.04 * (1 - TAX_RATE))}. No descuenta
-              la comisión.
+              también dan intereses. Lo que pasa del máximo no los da, así que una cuenta llena o casi llena gana algo
+              menos. Parte de la TAE o el TIN del producto y resta los impuestos una vez al año o en cada pago, según el
+              producto. Supone unos impuestos del {formatNumber(TAX_RATE * 100)}&nbsp;%, los de los primeros
+              6.000&nbsp;€ al año de rentas del ahorro en España; el resto paga más. Por ejemplo, con impuestos una vez
+              al año, una TAE del 4&nbsp;% se queda en el {formatPercent(0.04 * (1 - TAX_RATE))}. No descuenta la
+              comisión.
             </Info>
           </th>
           <th role="columnheader" className="number">
