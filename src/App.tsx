@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { simulate } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
-import initialProducts from "./initialProducts.json";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
@@ -119,7 +118,7 @@ export function App() {
       <section aria-labelledby="products-title">
         <div className="products-header">
           <h2 id="products-title">Productos</h2>
-          <button type="button" disabled={isInitialList(products)} onClick={() => setDialog({ kind: "restore" })}>
+          <button type="button" onClick={() => setDialog({ kind: "restore" })}>
             Restaurar lista inicial
           </button>
           <button type="button" id="add" className="primary" onClick={() => setDialog({ kind: "add" })}>
@@ -162,14 +161,5 @@ export function App() {
         </ConfirmDialog>
       )}
     </main>
-  );
-}
-
-function isInitialList(products: Product[]): boolean {
-  return (
-    products.length === initialProducts.length &&
-    initialProducts.every((initial, index) =>
-      Object.entries(initial).every(([key, value]) => products[index][key as keyof Product] === value),
-    )
   );
 }

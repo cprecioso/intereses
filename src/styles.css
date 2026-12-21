@@ -85,13 +85,6 @@ button:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-button:disabled {
-  color: var(--ink-soft);
-  border-color: var(--line);
-  background: none;
-  cursor: default;
-}
-
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
