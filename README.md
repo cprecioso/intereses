@@ -12,16 +12,9 @@ Con [mise](https://mise.jdx.dev), que instala Node, pnpm y las dependencias, y e
 
 ```sh
 mise trust
-mise run dev       # desarrollo, en http://localhost:5173
-mise run test      # tests
-mise run build     # comprueba los tipos y genera dist/
-mise run preview   # sirve dist/
-mise run lint      # oxlint, con las reglas de React y de React Compiler
-mise run format    # da formato con Prettier
-mise run check     # lint y formato, sin cambiar nada
+mise run dev    # desarrollo, en http://localhost:5173
+mise tasks      # lista el resto de tareas
 ```
-
-La versión de Node está en `.node-version`. Vercel no lee ese archivo: su versión se elige en los ajustes del proyecto. La de pnpm está en `packageManager`, en `package.json`.
 
 En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. React Compiler solo se usa para el lint, no en el build.
 
