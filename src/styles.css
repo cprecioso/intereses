@@ -738,7 +738,7 @@ fieldset {
       "label interest ." / 1fr var(--amount) 2.75rem;
   }
 
-  td:empty {
+  td:empty:not(.net-rate) {
     display: none;
   }
 
@@ -770,6 +770,14 @@ fieldset {
     place-self: start end;
   }
 
+  /* The lines below have the rates, so the rest takes the place of this one. */
+  .net-rate:empty + .fee {
+    grid-area: limits;
+  }
+  .net-rate:empty + .fee + .limits {
+    grid-area: net-rate;
+  }
+
   :is(.net-rate, .limits, .fee) {
     text-align: left;
     font-size: 0.875rem;
@@ -793,7 +801,7 @@ fieldset {
     display: inline;
   }
 
-  tr:not(.part) .net-rate::before {
+  tr:not(.part) .net-rate:not(:empty)::before {
     content: "TAE neta ";
   }
   .fee::before {

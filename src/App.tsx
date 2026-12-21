@@ -206,8 +206,9 @@ export function App() {
           <ResultsTable simulation={simulation} showAmounts={total !== null} onEdit={editRow} />
         )}
         <p className="footnote">
-          La lista está ordenada por TAE neta. De cada proveedor se usa un plan como mucho, y una comisión compartida se
-          paga una vez por todo el plan.
+          La lista está ordenada por TAE neta: con opciones, la de la elegida; con tramos, su media ponderada. Primero
+          van los productos a los que les falta un dato para calcularla. De cada proveedor se usa un plan como mucho, y
+          una comisión compartida se paga una vez por todo el plan.
           {total !== null &&
             " El interés neto de cada fila es el de un año, antes de la comisión, que se descuenta abajo. Se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
         </p>

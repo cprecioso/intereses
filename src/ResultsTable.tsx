@@ -41,7 +41,7 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
               cada pago, según el producto. Supone unos impuestos del {formatNumber(TAX_RATE * 100)}&nbsp;%, los de los
               primeros 6.000&nbsp;€ al año de rentas del ahorro en España; el resto paga más. Por ejemplo, con impuestos
               una vez al año, una TAE del 4&nbsp;% se queda en el {formatPercent(0.04 * (1 - TAX_RATE))}. No descuenta
-              la comisión. Si hay tramos, es la media del dinero que recibe la cuenta o, si no recibe, la de su máximo.
+              la comisión.
             </Info>
           </th>
           <th role="columnheader" className="number">
@@ -135,6 +135,9 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: Produc
   const note = active && explain(row);
   const className = share ? "funded" : active ? "" : "off";
   const parts = { row, saved, name, className, showAmounts };
+  const showPlans = id === product.id && hasPlanChoice(product);
+  // The lines below have their own rates.
+  const hasParts = showPlans || typeof account?.rate.interest === "object";
   return (
     <>
       <tr role="row" className={className}>
@@ -147,7 +150,7 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: Produc
           </div>
         </th>
         <td role="cell" className="number net-rate">
-          {rate === undefined ? <None label="Falta un dato" /> : formatPercent(rate)}
+          {!hasParts && rate !== undefined && formatPercent(rate)}
         </td>
         <td role="cell" className="number fee">
           {yearlyFee > 0 && <div>{formatEuros(yearlyFee)}</div>}
@@ -187,7 +190,7 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: Produc
           />
         </td>
       </tr>
-      {id === saved.id && <Plans {...parts} />}
+      {showPlans && <Plans {...parts} />}
       <Brackets {...parts} />
     </>
   );
