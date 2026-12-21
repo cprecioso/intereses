@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { initialProducts } from "./initialProducts";
+import initialProductsJson from "./initialProducts.json";
 import { dataSchema, type Data, type Product } from "./schemas";
 
 interface State extends Data {
@@ -11,6 +11,9 @@ interface State extends Data {
   setTotal: (total: number | null) => void;
   setTaxRate: (taxRate: number) => void;
 }
+
+// B100 Save is also listed with a TAE of 3 %, which contradicts its TIN. The TIN is the one to use.
+const initialProducts = dataSchema.shape.products.parse(initialProductsJson);
 
 const name = "intereses";
 const version = 3;

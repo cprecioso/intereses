@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { simulate } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { isInitialList } from "./initialProducts";
+import initialProducts from "./initialProducts.json";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
@@ -162,5 +162,14 @@ export function App() {
         </ConfirmDialog>
       )}
     </main>
+  );
+}
+
+function isInitialList(products: Product[]): boolean {
+  return (
+    products.length === initialProducts.length &&
+    initialProducts.every((initial, index) =>
+      Object.entries(initial).every(([key, value]) => products[index][key as keyof Product] === value),
+    )
   );
 }
