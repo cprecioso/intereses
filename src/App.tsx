@@ -2,14 +2,13 @@ import { useLiveQuery } from "@tanstack/react-db";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { simulate, type Product } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { initialProducts } from "./initialProducts";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
 import { ProductDialog } from "./ProductDialog";
 import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
 import { SettingField } from "./SettingField";
 import { Staircase } from "./Staircase";
-import { isInitialList, SETTINGS_ID, withPositions, type Settings, type Store } from "./store";
+import { isInitialList, SETTINGS_ID, type Settings, type Store } from "./store";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
@@ -67,7 +66,7 @@ export function App({ store }: { store: Store }) {
   }
 
   async function restoreProducts() {
-    await save(() => store.products.utils.importData(withPositions(initialProducts)));
+    await save(() => store.restoreProducts());
     closeAndFocus("add");
   }
 
@@ -134,6 +133,12 @@ export function App({ store }: { store: Store }) {
               </p>
             )}
           </>
+        )}
+        {store.failed && (
+          <p className="notice" role="alert">
+            No se han podido leer los datos guardados en este navegador. Puedes usar la aplicación, pero los cambios no
+            se guardarán.
+          </p>
         )}
         {saveFailed && (
           <p className="notice" role="alert">
