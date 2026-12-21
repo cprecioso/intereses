@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { getBrackets, getRate, type Row, type Simulation } from "./calc";
 import { IconButton } from "./IconButton";
 import { getName } from "./names";
-import { formatEuros, formatLimits, formatPercent, formatPercentRange } from "./numbers";
+import { formatEuros, formatLimits, formatNumber, formatPercent, formatPercentRange } from "./numbers";
 import { AmountField, ParameterFields } from "./ParameterFields";
 import { fillIn, getExcluded } from "./parameters";
 import { getAccounts, hasPlanChoice, type Plan, type Product } from "./schemas";
@@ -33,8 +33,16 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
       <thead role="rowgroup">
         <tr role="row">
           <th role="columnheader">Producto</th>
-          <th role="columnheader" className="number">
+          <th role="columnheader" className="number" aria-label="TAE neta">
             TAE neta
+            <Info label="Cómo se calcula la TAE neta" tooltip="Ver cómo se calcula">
+              Es el porcentaje que ganas en un año después de impuestos, contando con que los intereses de cada pago
+              también dan intereses. Parte de la TAE o el TIN del producto y resta los impuestos una vez al año o en
+              cada pago, según el producto. Por ejemplo, con impuestos del {formatNumber(state.taxRate * 100)}&nbsp;%
+              una vez al año, una TAE del 4&nbsp;% se queda en el {formatPercent(0.04 * (1 - state.taxRate))}. No
+              descuenta la comisión. Si hay tramos, es la media del dinero que recibe la cuenta o, si no recibe, la de
+              su máximo.
+            </Info>
           </th>
           <th role="columnheader" className="number">
             Comisión anual
