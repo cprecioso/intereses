@@ -34,7 +34,7 @@ interface Props {
 
 export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, onEditProvider, onClose }: Props) {
   const id = useId();
-  const [form, setForm] = useState(() => (account ? toAccountForm(account) : emptyAccountForm));
+  const [form, setForm] = useState(() => (account ? toAccountForm(account, parent?.plan) : emptyAccountForm));
   const [submitted, setSubmitted] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -131,12 +131,28 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
                 {...amountField("max", form.max, "En blanco si no tiene límite", (max) => set({ max }))}
               />
             </div>
+            {form.planFee && (
+              <FeeFields
+                idPrefix={id}
+                name="planFee"
+                value={form.planFee}
+                errors={errors}
+                label="Comisión del plan"
+                hint="La comparten sus cuentas y se paga una vez. Si la cambias, cambia para todo el plan"
+                onChange={(planFee) => set({ planFee })}
+              />
+            )}
             <FeeFields
               idPrefix={id}
               name="fee"
               value={form.fee}
               errors={errors}
-              hint={parent && `Aparte de la del plan, que se cambia al editar ${parent.provider.name}`}
+              label={form.planFee && "Comisión propia"}
+              hint={
+                form.planFee
+                  ? "Solo de esta cuenta, aparte de la del plan. En blanco si no tiene"
+                  : parent && `Aparte de la del plan, que se cambia al editar ${parent.provider.name}`
+              }
               onChange={(fee) => set({ fee })}
             />
             <fieldset>

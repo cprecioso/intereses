@@ -8,16 +8,17 @@ interface Props {
   name: string;
   value: FeeForm;
   errors: FormErrors;
+  label?: string;
   hint?: string;
   onChange: (value: FeeForm) => void;
 }
 
-export function FeeFields({ idPrefix, name, value, errors, hint, onChange }: Props) {
+export function FeeFields({ idPrefix, name, value, errors, label = "Comisión", hint, onChange }: Props) {
   return (
     <div className="columns">
       <Field
         id={`${idPrefix}-${name}`}
-        label="Comisión"
+        label={label}
         unit="€"
         hint={hint ?? "En blanco si no tiene"}
         value={value.amount}
