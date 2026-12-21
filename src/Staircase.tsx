@@ -6,6 +6,7 @@ import { scaleOrdinal } from "@tanstack/charts/scales/ordinal";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { useMemo } from "react";
 import type { Simulation } from "./calc";
+import { getName } from "./names";
 import { formatEuros, formatPercent } from "./numbers";
 
 export const CHART_HEIGHT = 260;
@@ -59,7 +60,10 @@ function getSteps({ products, shares, unallocated }: Simulation): Step[] {
   const steps = products
     .flatMap((product) =>
       product.kind === "provider"
-        ? product.plans.map(({ id, name }) => ({ id, name: `${product.name}: ${name}` }))
+        ? product.plans.map((plan) => ({
+            id: plan.id,
+            name: getName(product, plan, plan.accounts.length === 1 ? plan.accounts[0] : undefined),
+          }))
         : [{ id: product.id, name: product.name }],
     )
     .filter(({ id }) => shares[id])

@@ -1,10 +1,12 @@
 import { useEffect, useId, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { getBrackets, getRate, type Row, type Simulation } from "./calc";
 import { IconButton } from "./IconButton";
-import { formatEuros, formatLimits, formatPercent } from "./numbers";
+import { getName } from "./names";
+import { formatEuros, formatLimits, formatPercent, formatPercentRange } from "./numbers";
 import { AmountField, ParameterFields } from "./ParameterFields";
 import { fillIn, getExcluded } from "./parameters";
-import { getAccounts, hasPlanChoice, type Product } from "./schemas";
+import { getAccounts, hasPlanChoice, type Plan, type Product } from "./schemas";
 import { useStore } from "./store";
 
 interface Props {
@@ -22,7 +24,7 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
 
   // A row can move while the user fills in its fields.
   useEffect(() => {
-    const field = document.activeElement?.closest("tbody input");
+    const field = document.activeElement?.closest("tbody :is(input, select)");
     field?.scrollIntoView({ block: "nearest" });
   }, [order]);
 
@@ -58,7 +60,7 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
       <tbody role="rowgroup">
         {simulation.rows.map((row, i, rows) => (
           <ProductRow
-            key={row.id}
+            key={getKey(row)}
             row={row}
             active={![row.product.id, row.plan?.id, row.account?.id].some((id) => id && excluded.includes(id))}
             saved={state.products.find(({ id }) => id === row.product.id) ?? row.product}
@@ -100,6 +102,13 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
   );
 }
 
+/** If the user changes the plan, its accounts take the place of the old ones, so that the field keeps the focus. */
+function getKey({ id, product, plan, account }: Row): string {
+  return plan && account && hasPlanChoice(product) && id !== product.id
+    ? `${product.id} ${plan.accounts.indexOf(account)}`
+    : id;
+}
+
 interface ProductRowProps {
   row: Row;
   /** The saved one, with references. */
@@ -112,21 +121,20 @@ interface ProductRowProps {
 }
 
 function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: ProductRowProps) {
-  const { id, account, rate, yearlyFee, sharedFee, share } = row;
+  const { id, product, plan, account, rate, yearlyFee, sharedFee, share } = row;
   const toggle = useStore((state) => state.toggle);
-  const { name, detail } = getName(row);
-  const fullName = detail ? `${name}, ${detail}` : name;
+  const name = getName(product, plan, account);
   const note = active && explain(row);
   const className = share ? "funded" : active ? "" : "off";
-  const parts = { row, saved, name: fullName, className, showAmounts };
+  const parts = { row, saved, name, className, showAmounts };
   return (
     <>
       <tr role="row" className={className}>
-        <th role="rowheader" scope="row" className="name" aria-label={fullName}>
+        <th role="rowheader" scope="row" className="name" aria-label={name}>
           <div>
             <span>{name}</span>
-            <IconButton icon="edit" id={`edit-${id}`} label={`Editar ${fullName}`} tooltip="Editar" onClick={onEdit} />
-            {detail && <small>{detail}</small>}
+            <IconButton icon="edit" id={`edit-${id}`} label={`Editar ${name}`} tooltip="Editar" onClick={onEdit} />
+            {plan && id !== product.id && <PlanField saved={saved} plan={plan} name={name} />}
             {isFirst && <ParameterFields product={saved} />}
           </div>
         </th>
@@ -149,7 +157,7 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: Produc
           <>
             <td role="cell" className="number amount">
               {note && (
-                <Info label={`Por qué no se usa ${fullName}`} tooltip="Ver por qué no se usa">
+                <Info label={`Por qué no se usa ${name}`} tooltip="Ver por qué no se usa">
                   {note}
                 </Info>
               )}
@@ -165,24 +173,16 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: Produc
             icon={active ? "on" : "off"}
             role="switch"
             aria-checked={active}
-            label={`Usar ${fullName}`}
+            label={`Usar ${name}`}
             tooltip={active ? "Desactivar" : "Activar"}
             onClick={() => toggle(id)}
           />
         </td>
       </tr>
-      {isFirst && <Plans {...parts} />}
+      {id === saved.id && <Plans {...parts} />}
       <Brackets {...parts} />
     </>
   );
-}
-
-/** Without what the user has already chosen, or the account's name if all of its provider's have the same one. */
-function getName({ id, product, plan, account }: Row): { name: string; detail?: string } {
-  if (product.kind === "account" || !plan || !account || id === product.id) return { name: product.name };
-  return product.plans.every(({ accounts }) => accounts.every(({ name }) => name === account.name))
-    ? { name: product.name, detail: plan.name }
-    : { name: account.name, detail: hasPlanChoice(product) ? product.name : `${product.name} · ${plan.name}` };
 }
 
 function Info({ label, tooltip, children }: { label: string; tooltip: string; children: ReactNode }) {
@@ -215,31 +215,66 @@ interface PartsProps {
   showAmounts: boolean;
 }
 
+/** To change the plan, once its accounts have rows of their own. */
+function PlanField({ saved, plan, name }: { saved: Product; plan: Plan; name: string }) {
+  const setParameter = useStore((state) => state.setParameter);
+  const choice = saved.parameters?.find(({ kind }) => kind === "plan");
+  if (!choice || saved.kind === "account") return null;
+  return (
+    <select
+      aria-label={`${choice.name}, para ${name}`}
+      data-choice={choice.id}
+      value={plan.id}
+      onChange={(event) => setParameter(choice.id, event.target.value)}
+    >
+      <optgroup label={choice.name}>
+        {saved.plans.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
 /** The plans, to choose one. */
 function Plans({ row, saved, name, ...props }: PartsProps) {
   const { parameters, taxRate, setParameter } = useStore();
   const choice = saved.parameters?.find(({ kind }) => kind === "plan");
   const product = fillIn(saved, parameters);
   if (!choice || product.kind === "account") return null;
+
+  function choose(parameterId: string, planId: string) {
+    flushSync(() => setParameter(parameterId, planId));
+    // If its accounts have rows of their own now, this line is gone.
+    document.querySelector<HTMLElement>(`[data-choice="${CSS.escape(parameterId)}"]`)?.focus();
+  }
+
   return product.plans.map(({ id, name: plan, accounts }) => (
     <Part
       key={id}
       {...props}
       label={`${name}, ${plan}`}
-      rate={accounts.length === 1 ? getRate(getBrackets(accounts[0], taxRate)) : undefined}
+      rate={formatRates(accounts.map((account) => getRate(getBrackets(account, taxRate))))}
     >
       <label className="radio">
         <input
           type="radio"
           name={choice.id}
-          aria-label={`${plan}, ${choice.name} de ${name}`}
+          aria-label={`${plan}, ${choice.name}, para ${name}`}
           checked={row.plan?.id === id}
-          onChange={() => setParameter(choice.id, id)}
+          onChange={() => choose(choice.id, id)}
         />
         {plan}
       </label>
     </Part>
   ));
+}
+
+function formatRates(rates: (number | undefined)[]): string | undefined {
+  const known = rates.filter((rate) => rate !== undefined);
+  return known.length === rates.length ? formatPercentRange(Math.min(...known), Math.max(...known)) : undefined;
 }
 
 /** Each rate is only for the money in its bracket. */
@@ -260,7 +295,7 @@ function Brackets({ row, saved, name, ...props }: PartsProps) {
             key={i}
             {...props}
             label={`${name}, tramo ${i + 1}`}
-            rate={rate}
+            rate={formatPercent(rate)}
             amount={typeof from === "number" ? Math.min(size, (row.share?.allocated ?? 0) - from) : 0}
           >
             {typeof savedFrom === "object" ? (
@@ -278,7 +313,7 @@ function Brackets({ row, saved, name, ...props }: PartsProps) {
 interface PartProps {
   className: string;
   label: string;
-  rate: number | undefined;
+  rate: string | undefined;
   amount?: number;
   showAmounts: boolean;
   children: ReactNode;
@@ -292,7 +327,7 @@ function Part({ className, label, rate, amount = 0, showAmounts, children }: Par
         {children}
       </th>
       <td role="cell" className="number net-rate">
-        {rate !== undefined && formatPercent(rate)}
+        {rate}
       </td>
       <td role="cell" className="limits" colSpan={2} />
       {showAmounts && (

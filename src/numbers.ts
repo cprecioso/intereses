@@ -33,6 +33,10 @@ export function formatLimits(min: Amount | null, max: Amount | null): string {
   return min === max ? shortEuros.format(max) : shortEuros.formatRange(min, max);
 }
 export const formatPercent = (fraction: number) => percent.format(fraction);
+/** "1,52-3,16 %", or a single percentage if both look the same. */
+export function formatPercentRange(from: number, to: number): string {
+  return formatPercent(from) === formatPercent(to) ? formatPercent(from) : percent.formatRange(from, to);
+}
 
 /** For text fields: every decimal, no unit. */
 export const formatNumber = (value: number) => plain.format(value);

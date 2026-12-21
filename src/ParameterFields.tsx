@@ -6,6 +6,7 @@ import { useStore } from "./store";
 /** What the user has to say about a product, except its plan and where its brackets start: their lines have that. */
 export function ParameterFields({ product }: { product: Product }) {
   const { parameters: values, excluded } = useStore();
+  const missing = getMissing(product, { parameters: values, excluded });
   const limits = getAccounts(product).flatMap(({ account: { min, max } }) => [min, max]);
   return (
     <>
@@ -14,9 +15,9 @@ export function ParameterFields({ product }: { product: Product }) {
         .map(({ id, name }) => (
           <AmountField key={id} product={product} parameterId={id} label={name} />
         ))}
-      {getMissing(product, { parameters: values, excluded }).length > 0 && (
-        <small>No recibe dinero hasta que lo completes</small>
-      )}
+      {/* The only thing to answer, so it says what the options are about. */}
+      {product.parameters?.length === 1 && missing[0]?.kind === "plan" && <small>{missing[0].name}</small>}
+      {missing.length > 0 && <small>No recibe dinero hasta que lo completes</small>}
     </>
   );
 }

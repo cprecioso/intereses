@@ -14,8 +14,9 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { FeeFields } from "./FeeFields";
 import { Field } from "./Field";
 import { Modal } from "./Modal";
+import { getName } from "./names";
 import { formatPercent, parsePercent } from "./numbers";
-import type { Account, Plan, Provider } from "./schemas";
+import { hasPlanChoice, type Account, type Plan, type Provider } from "./schemas";
 
 interface Props {
   /** Leave out to add a new product. */
@@ -78,12 +79,10 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
     <Modal titleId={`${id}-title`} onClose={onClose}>
       {(close) => (
         <>
-          <h2 id={`${id}-title`}>{account ? "Editar cuenta o depósito" : "Añadir producto"}</h2>
-          {parent && (
-            <p className="hint">
-              De {parent.provider.name}, {parent.plan.name}
-            </p>
-          )}
+          <h2 id={`${id}-title`}>
+            {account ? `Editar ${getName(parent?.provider ?? account, parent?.plan, account)}` : "Añadir producto"}
+          </h2>
+          {parent && hasPlanChoice(parent.provider) && <p className="hint">Con la opción «{parent.plan.name}»</p>}
           <form noValidate onSubmit={submit}>
             <Field label="Nombre" inputMode="text" {...field("name")} />
             <fieldset>

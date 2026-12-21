@@ -40,7 +40,7 @@ export function ProviderDialog({ provider, onSave, onDelete, onEditJson, onClose
     <Modal titleId={`${id}-title`} onClose={onClose}>
       {(close) => (
         <>
-          <h2 id={`${id}-title`}>Editar planes</h2>
+          <h2 id={`${id}-title`}>Editar {provider.name}</h2>
           <form noValidate onSubmit={submit}>
             <Field
               id={`${id}-name`}

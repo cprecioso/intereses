@@ -2,7 +2,16 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { getActiveAccounts } from "./calc";
 import initialProductsJson from "./initialProducts.json";
-import { dataSchema, getAccounts, getIds, mapAccounts, type Account, type Data, type Product } from "./schemas";
+import {
+  dataSchema,
+  getAccounts,
+  getIds,
+  hasPlanChoice,
+  mapAccounts,
+  type Account,
+  type Data,
+  type Product,
+} from "./schemas";
 import { toVersion5 } from "./toVersion5";
 
 interface State extends Data {
@@ -35,6 +44,16 @@ const withoutStaleIds = ({ products, excluded, parameters }: Pick<Data, "product
 };
 
 const flip = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+
+/** The accounts of the new plan are off if those with the same name in the old one are. */
+function moveToPlan(products: Product[], excluded: string[], oldId: unknown, newId: unknown): string[] {
+  const plans = products.flatMap((product) => (product.kind === "provider" ? product.plans : []));
+  const getAccountsOf = (planId: unknown) => plans.find(({ id }) => id === planId)?.accounts ?? [];
+  return getAccountsOf(newId).reduce((excluded, { id, name }) => {
+    const old = getAccountsOf(oldId).find((account) => account.name === name);
+    return old && excluded.includes(old.id) !== excluded.includes(id) ? flip(excluded, id) : excluded;
+  }, excluded);
+}
 
 /** Why the changes aren't being saved. */
 export const useWarning = create<"unsaved" | "unreadable" | null>(() => null);
@@ -94,7 +113,10 @@ export const useStore = create<State>()(
           const product = products.find((product) => getIds(product).includes(id));
           if (!product || product.id === id) return { excluded: flip(excluded, id) };
           // The ids of its provider and plans become those of their accounts, so that the others don't change.
-          const active = getActiveAccounts([product], excluded).map(({ account }) => account.id);
+          const planIds =
+            product.kind === "provider" && hasPlanChoice(product) ? product.plans.map(({ id }) => id) : [];
+          const used = excluded.filter((id) => !planIds.includes(id));
+          const active = getActiveAccounts([product], used).map(({ account }) => account.id);
           const off = getAccounts(product).flatMap(({ account }) => (active.includes(account.id) ? [] : [account.id]));
           return { excluded: [...excluded.filter((id) => !getIds(product).includes(id)), ...flip(off, id)] };
         }),
@@ -102,7 +124,11 @@ export const useStore = create<State>()(
         set(({ parameters }) => withoutStaleIds({ products: initialProducts, excluded: [], parameters })),
       setTotal: (total) => set({ total }),
       setTaxRate: (taxRate) => set({ taxRate }),
-      setParameter: (id, value) => set(({ parameters }) => ({ parameters: { ...parameters, [id]: value } })),
+      setParameter: (id, value) =>
+        set(({ products, excluded, parameters }) => ({
+          parameters: { ...parameters, [id]: value },
+          excluded: moveToPlan(products, excluded, parameters[id], value),
+        })),
     }),
     {
       name,
