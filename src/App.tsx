@@ -8,7 +8,7 @@ import type { FormValues } from "./productForm";
 import { ResultsTable } from "./ResultsTable";
 import { isInitialList, type Data } from "./savedData";
 import { SettingField } from "./SettingField";
-import { Staircase } from "./Staircase";
+import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { useSimulation } from "./useSimulation";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
@@ -25,9 +25,9 @@ export function App({ data, setData, isPersistent }: Props) {
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
-  const { simulation, status } = useSimulation(products, total, taxRate);
+  const { simulation, lastSplit, status } = useSimulation(products, total, taxRate);
   // Until the first split arrives, its place stays empty.
-  const waiting = total !== null && simulation.total === null;
+  const waiting = total !== null && lastSplit === null;
 
   function save(changes: Partial<Data>) {
     requestPersistence();
@@ -106,7 +106,11 @@ export function App({ data, setData, isPersistent }: Props) {
                 <dd>{formatEuros(simulation.unallocated)}</dd>
               </div>
             </dl>
-            <Staircase simulation={simulation} total={simulation.total ?? total} />
+            {lastSplit === null ? (
+              <div style={{ height: CHART_HEIGHT }} />
+            ) : (
+              <Staircase simulation={lastSplit} total={lastSplit.total ?? total} />
+            )}
             {simulation.unallocated > 0 && (
               <p className="notice">
                 {products.some((p) => p.active)
