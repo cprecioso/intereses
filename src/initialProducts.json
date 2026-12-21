@@ -338,6 +338,20 @@
   },
   {
     "kind": "account",
+    "id": "trade-republic",
+    "name": "Trade Republic Cuenta remunerada",
+    "rate": {
+      "interest": 0.0275,
+      "periodicity": 12
+    },
+    "paymentPeriodicity": 12,
+    "taxTiming": "payment",
+    "min": null,
+    "max": null,
+    "fee": null
+  },
+  {
+    "kind": "account",
     "id": "indexa",
     "name": "Indexa Cuenta remunerada",
     "rate": {
