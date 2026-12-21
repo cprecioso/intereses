@@ -9,7 +9,7 @@ import { applyParameters, getMissing } from "./parameters";
 import { createProviderExample, newId } from "./productJson";
 import { ProviderDialog } from "./ProviderDialog";
 import { ResultsTable } from "./ResultsTable";
-import { getAccounts, mapAccounts, type Account, type Plan, type Product, type Provider } from "./schemas";
+import { getAccounts, replaceAccount, type Account, type Plan, type Product, type Provider } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { useStore, useWarning } from "./store";
@@ -65,11 +65,11 @@ export function App() {
     else if (provider?.kind === "provider") setDialog({ kind: "provider", provider });
   }
 
-  function saveAccount(values: AccountValues) {
+  function saveAccount({ account, planFee }: AccountValues) {
     const id = (dialog?.kind === "account" && dialog.account?.id) || newId();
     const isNew = dialog?.kind !== "account" || !dialog.account;
-    if (isNew) actions.addProduct({ ...values, id });
-    else actions.updateAccount({ ...values, id });
+    if (isNew) actions.addProduct({ ...account, id });
+    else actions.updateAccount({ ...account, id }, planFee);
     closeAndFocus(isNew ? `edit-${id}` : opener.current);
   }
 
@@ -221,14 +221,15 @@ export function App() {
           onDelete={deleteProduct}
           onEditJson={(values) => {
             const id = dialog.account?.id;
-            const product = values ? { ...values, id: id ?? newId() } : (dialog.account ?? createProviderExample());
+            const product = values
+              ? { ...values.account, id: id ?? newId() }
+              : (dialog.account ?? createProviderExample());
             setDialog({ kind: "json", id, product });
           }}
           onEditProvider={(values) => {
-            if (!dialog.parent) return;
-            const provider = mapAccounts(dialog.parent.provider, (old) =>
-              values && old.id === dialog.account?.id ? { ...values, id: old.id } : old,
-            );
+            if (!dialog.parent || !dialog.account) return;
+            const account = values ? { ...values.account, id: dialog.account.id } : dialog.account;
+            const provider = replaceAccount(dialog.parent.provider, account, values?.planFee);
             if (provider.kind === "provider") setDialog({ kind: "provider", provider });
           }}
           onClose={() => closeAndFocus(opener.current)}

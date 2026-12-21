@@ -1,5 +1,5 @@
 import { formatNumber, parseEuros, parseNumber, parseOptionalEuros, parsePercent, type Parsed } from "./numbers";
-import type { Account, Amount, Fee, Provider } from "./schemas";
+import type { Account, Amount, Fee, Plan, Provider } from "./schemas";
 
 /** By field: `rate0` is the rate of the first bracket. */
 export type FormErrors = Partial<Record<string, string>>;
@@ -23,11 +23,17 @@ export interface AccountForm {
   min: AmountForm;
   max: AmountForm;
   fee: FeeForm;
+  /** Only if the account is in a plan with a fee. */
+  planFee?: FeeForm;
   taxTiming: Account["taxTiming"];
   parameters?: Account["parameters"];
 }
 
-export type AccountValues = Omit<Account, "id">;
+export interface AccountValues {
+  account: Omit<Account, "id">;
+  /** Leave out to keep the one that the plan has. */
+  planFee?: Fee | null;
+}
 
 export interface ProviderForm {
   name: string;
@@ -55,7 +61,7 @@ const toFeeForm = (fee: Fee | null): FeeForm => ({
   periodicity: formatNumber(fee?.periodicity ?? 12),
 });
 
-export function toAccountForm(account: Account): AccountForm {
+export function toAccountForm(account: Account, plan?: Plan): AccountForm {
   const { name, rate, paymentPeriodicity, min, max, fee, taxTiming, parameters } = account;
   const brackets = typeof rate.interest === "number" ? [{ from: 0, interest: rate.interest }] : rate.interest;
   return {
@@ -69,6 +75,7 @@ export function toAccountForm(account: Account): AccountForm {
     min: toAmountForm(min),
     max: toAmountForm(max),
     fee: toFeeForm(fee),
+    planFee: plan?.fee ? toFeeForm(plan.fee) : undefined,
     taxTiming,
     parameters,
   };
@@ -123,18 +130,21 @@ export function parseAccountForm(form: AccountForm): FormResult<AccountValues> {
   const max = readAmount("max", form.max, parseOptionalEuros);
   if (typeof min === "number" && typeof max === "number" && min > max) errors.min = "No puede ser mayor que el máximo";
   return finish({
-    kind: "account",
-    name,
-    rate: {
-      interest: brackets.length === 1 ? brackets[0].interest : brackets,
-      periodicity: form.rateType === "TAE" ? 1 : paymentPeriodicity,
+    planFee: form.planFee && readFee("planFee", form.planFee),
+    account: {
+      kind: "account",
+      name,
+      rate: {
+        interest: brackets.length === 1 ? brackets[0].interest : brackets,
+        periodicity: form.rateType === "TAE" ? 1 : paymentPeriodicity,
+      },
+      paymentPeriodicity,
+      taxTiming: form.taxTiming,
+      min,
+      max,
+      fee: readFee("fee", form.fee),
+      parameters: form.parameters,
     },
-    paymentPeriodicity,
-    taxTiming: form.taxTiming,
-    min,
-    max,
-    fee: readFee("fee", form.fee),
-    parameters: form.parameters,
   });
 }
 

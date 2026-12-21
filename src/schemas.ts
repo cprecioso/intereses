@@ -181,6 +181,14 @@ export function mapAccounts(product: Product, update: (account: Account) => Acco
     : { ...product, plans: product.plans.map((plan) => ({ ...plan, accounts: plan.accounts.map(update) })) };
 }
 
+/** Wherever the account is. Without `planFee`, its plan keeps the one it has. */
+export function replaceAccount(product: Product, account: Account, planFee?: Fee | null): Product {
+  const replaced = mapAccounts(product, (old) => (old.id === account.id ? account : old));
+  if (replaced.kind === "account" || planFee === undefined) return replaced;
+  const plans = replaced.plans.map((plan) => (plan.accounts.includes(account) ? { ...plan, fee: planFee } : plan));
+  return { ...replaced, plans };
+}
+
 /** The ids of the parameters it uses. */
 export function getReferences({ rate, min, max }: Account): string[] {
   const starts = typeof rate.interest === "number" ? [] : rate.interest.map(({ from }) => from);
