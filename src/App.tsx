@@ -1,16 +1,27 @@
 import { useEffect, useRef, useState } from "react";
+import { AccountDialog } from "./AccountDialog";
+import type { AccountValues } from "./accountForm";
+import { getActiveAccounts } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { JsonDialog } from "./JsonDialog";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
-import { ProductDialog } from "./ProductDialog";
-import type { FormValues } from "./productForm";
+import { createProviderExample, newId } from "./productJson";
+import { ProviderDialog } from "./ProviderDialog";
 import { ResultsTable } from "./ResultsTable";
-import type { Product } from "./schemas";
+import type { Account, Plan, Product, Provider } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { useStore, useWarning } from "./store";
+import { isUngrouped } from "./toVersion5";
 import { useSimulation } from "./useSimulation";
 
-type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
+type Dialog =
+  | { kind: "account"; account?: Account; parent?: { provider: Provider; plan: Plan } }
+  | { kind: "provider"; provider: Provider }
+  /** Without `id`, it's a new product. */
+  | { kind: "json"; id?: string; product: Product }
+  | { kind: "restore" }
+  | null;
 
 const WARNINGS = {
   unsaved:
@@ -29,11 +40,17 @@ export function App() {
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
 
-  function saveProduct(values: FormValues) {
-    const id = dialog?.kind === "edit" ? dialog.product.id : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    if (dialog?.kind === "edit") actions.updateProduct(id, values);
+  function saveAccount(values: AccountValues) {
+    const id = (dialog?.kind === "account" && dialog.account?.id) || newId();
+    if (dialog?.kind === "account" && dialog.account) actions.updateAccount({ ...values, id });
     else actions.addProduct({ ...values, id });
     closeAndFocus(`edit-${id}`);
+  }
+
+  function saveProduct(product: Product, id?: string) {
+    if (id === undefined) actions.addProduct(product);
+    else actions.replaceProduct(id, product);
+    closeAndFocus(`edit-${product.id}`);
   }
 
   function deleteProduct(id: string) {
@@ -104,9 +121,9 @@ export function App() {
             )}
             {simulation.unallocated > 0 && (
               <p className="notice">
-                {products.some(({ id }) => !excluded.includes(id))
+                {getActiveAccounts(products, excluded).length > 0
                   ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: ${
-                      simulation.results.some((r) => r.skipped)
+                      Object.values(simulation.shares).some(({ skipped }) => skipped)
                         ? "ningún producto activado te daría más interés neto con ese dinero"
                         : "los productos activados no admiten más"
                     }.`
@@ -144,31 +161,64 @@ export function App() {
           <button type="button" onClick={() => setDialog({ kind: "restore" })}>
             Restaurar lista inicial
           </button>
-          <button type="button" id="add" className="primary" onClick={() => setDialog({ kind: "add" })}>
+          <button type="button" id="add" className="primary" onClick={() => setDialog({ kind: "account" })}>
             Añadir producto
           </button>
         </div>
+        {products.some(({ id }) => isUngrouped(id) && !excluded.includes(id)) && (
+          <p className="notice">
+            Tu lista es de una versión anterior: suma productos que no se pueden combinar, como los planes de Revolut, y
+            el resultado puede salir demasiado alto. Restaura la lista inicial para tenerlos agrupados; perderás los
+            cambios que hayas hecho en la lista.
+          </p>
+        )}
         {products.length === 0 ? (
           <p className="notice">No hay productos. Añade uno o restaura la lista inicial.</p>
         ) : (
           <ResultsTable
             simulation={simulation}
             showAmounts={total !== null}
-            onEdit={(product) => setDialog({ kind: "edit", product })}
+            onEditAccount={(account, parent) => setDialog({ kind: "account", account, parent })}
+            onEditProvider={(provider) => setDialog({ kind: "provider", provider })}
           />
         )}
         <p className="footnote">
-          Los productos se ordenan por su TAE tras impuestos, que no descuenta la comisión.
+          Los productos se ordenan por su TAE tras impuestos, que no descuenta la comisión. Cuando hay varios planes,
+          cuenta el que más rinde.
           {total !== null &&
-            " El interés neto sí la descuenta: se paga entera si el producto recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
+            " El interés neto sí la descuenta: se paga entera si el producto o el plan recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total, con un plan como mucho de cada uno."}
         </p>
       </section>
 
-      {(dialog?.kind === "add" || dialog?.kind === "edit") && (
-        <ProductDialog
-          product={dialog.kind === "edit" ? dialog.product : undefined}
-          onSave={saveProduct}
+      {dialog?.kind === "account" && (
+        <AccountDialog
+          account={dialog.account}
+          parent={dialog.parent}
+          onSave={saveAccount}
           onDelete={deleteProduct}
+          onEditJson={(values) => {
+            const id = dialog.account?.id;
+            const product = values ? { ...values, id: id ?? newId() } : (dialog.account ?? createProviderExample());
+            setDialog({ kind: "json", id, product });
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "provider" && (
+        <ProviderDialog
+          provider={dialog.provider}
+          onSave={(provider) => saveProduct(provider, provider.id)}
+          onDelete={deleteProduct}
+          onEditJson={(product) => setDialog({ kind: "json", id: product.id, product })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "json" && (
+        <JsonDialog
+          title={dialog.id === undefined ? "Añadir producto" : `Editar ${dialog.product.name}`}
+          product={dialog.product}
+          otherProducts={products.filter(({ id }) => id !== dialog.id)}
+          onSave={(product) => saveProduct(product, dialog.id)}
           onClose={() => setDialog(null)}
         />
       )}

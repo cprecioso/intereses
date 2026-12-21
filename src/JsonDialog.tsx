@@ -1,0 +1,75 @@
+import { useId, useState, type FormEvent } from "react";
+import { Modal } from "./Modal";
+import { parseProductJson } from "./productJson";
+import type { Product } from "./schemas";
+
+interface Props {
+  title: string;
+  /** What to start from. */
+  product: Product;
+  otherProducts: Product[];
+  onSave: (product: Product) => void;
+  onClose: () => void;
+}
+
+export function JsonDialog({ title, product, otherProducts, onSave, onClose }: Props) {
+  const id = useId();
+  const [text, setText] = useState(() => JSON.stringify(product, null, 2));
+  const [errors, setErrors] = useState<string[]>([]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = parseProductJson(text, otherProducts);
+    if (parsed.product) onSave(parsed.product);
+    else setErrors(parsed.errors);
+  }
+
+  return (
+    <Modal titleId={`${id}-title`} onClose={onClose}>
+      {(close) => (
+        <>
+          <h2 id={`${id}-title`}>{title}</h2>
+          <form noValidate onSubmit={submit}>
+            <label htmlFor={`${id}-text`}>JSON del producto</label>
+            <textarea
+              id={`${id}-text`}
+              rows={18}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoComplete="off"
+              value={text}
+              aria-invalid={errors.length > 0}
+              aria-describedby={`${id}-help ${id}-errors`}
+              onChange={(event) => setText(event.target.value)}
+            />
+            <p id={`${id}-help`} className="hint">
+              Los intereses van en tanto por uno (0.025 es un 2,5 %) y con "periodicity": 1 si son TAE. Para poner
+              tramos, cambia el número de "interest" por una lista: {'[{ "from": 0, "interest": 0.01 }, …]'}. Cada "id"
+              tiene que ser distinto; si cambias uno, ese elemento vuelve a estar activado.
+            </p>
+            <div id={`${id}-errors`} role="alert">
+              {errors.length > 0 && (
+                <>
+                  <p className="error">No se ha guardado. Corrige esto:</p>
+                  <ul className="error">
+                    {errors.map((error) => (
+                      <li key={error}>{error}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            <div className="dialog-actions">
+              <button type="button" onClick={close}>
+                Cancelar
+              </button>
+              <button type="submit" className="primary">
+                Guardar
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+    </Modal>
+  );
+}
