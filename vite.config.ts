@@ -8,7 +8,7 @@ export default defineConfig({
       static: true,
       prerender: { routes: ["/"], failOnError: true },
     }),
-    react(),
+    react({ compiler: true }),
   ],
   environments: {
     client: {
