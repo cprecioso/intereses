@@ -75,17 +75,18 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
 
 function Row({ result, showAmounts, onEdit }: { result: Result } & Omit<Props, "simulation">) {
   const { product, allocated, interest } = result;
-  const updateProduct = useStore((state) => state.updateProduct);
+  const active = useStore((state) => !state.excluded.includes(product.id));
+  const toggleProduct = useStore((state) => state.toggleProduct);
   const note = explain(result);
   return (
-    <tr role="row" className={allocated > 0 ? "funded" : product.active ? undefined : "off"}>
+    <tr role="row" className={allocated > 0 ? "funded" : active ? undefined : "off"}>
       <td role="cell" className="toggle">
         <input
           type="checkbox"
           role="switch"
           aria-label={`Usar ${product.name}`}
-          checked={product.active}
-          onChange={() => updateProduct(product.id, { active: !product.active })}
+          checked={active}
+          onChange={() => toggleProduct(product.id)}
         />
       </td>
       <th role="rowheader" scope="row" className="name">

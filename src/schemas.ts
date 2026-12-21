@@ -6,7 +6,6 @@ const amountOrNone = z.nullable(z.number().check(z.gt(0)));
 export const productSchema = z.object({
   id: z.string(),
   name: z.string(),
-  active: z.boolean(),
   /** Which of the two rates the user typed. The other one is computed. */
   rateType: z.enum(["TAE", "TIN"]),
   /** Fraction: 0.04 is 4 %. */
@@ -26,6 +25,8 @@ export const dataSchema = z.object({
   /** null = the user hasn't said yet. */
   total: amountOrNone,
   taxRate: z.number().check(z.gte(0), z.lte(1)),
+  /** Ids of the products the user has turned off. */
+  excluded: z.array(z.string()),
 });
 
 export type Product = z.infer<typeof productSchema>;

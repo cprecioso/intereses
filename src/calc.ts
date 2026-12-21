@@ -67,11 +67,11 @@ export const emptySplit: Split = {
 };
 
 /** Can take long with many similar fees, so it runs in a worker. */
-export function splitMoney(products: Product[], total: number | null, taxRate: number): Split {
+export function splitMoney(products: Product[], total: number | null, taxRate: number, excluded: string[]): Split {
   if (total === null) return emptySplit;
   const options = products.map((product) => ({
     rate: getNetRate(product, taxRate),
-    capacity: product.active ? (product.max ?? Infinity) : 0,
+    capacity: excluded.includes(product.id) ? 0 : (product.max ?? Infinity),
     fee: getYearlyFees(product),
   }));
   const { amounts, interest, optimal } = allocate(options, total);
@@ -81,7 +81,7 @@ export function splitMoney(products: Product[], total: number | null, taxRate: n
 
   function whySkipped(i: number, total: number): Share["skipped"] {
     const { rate, fee } = options[i];
-    if (!optimal || !products[i].active || amounts[i] > 0) return null;
+    if (!optimal || excluded.includes(products[i].id) || amounts[i] > 0) return null;
     if (rate <= 0) return unallocated > 0 ? { reason: "no-return" } : null;
     if (fee === 0 || (unallocated === 0 && rate <= lowestUsedRate)) return null;
     const withFeePaid = allocate(options.with(i, { ...options[i], fee: 0 }), total);

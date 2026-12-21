@@ -2,7 +2,6 @@
   {
     "id": "monzo-potenciado",
     "name": "Monzo (Potenciado)",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.04,
     "paymentsPerYear": 12,
@@ -14,7 +13,6 @@
   {
     "id": "b100-health-condiciones",
     "name": "B100 Health (con condiciones)",
-    "active": false,
     "rateType": "TAE",
     "rate": 0.034,
     "paymentsPerYear": 12,
@@ -26,7 +24,6 @@
   {
     "id": "bunq-over",
     "name": "Bunq (Over threshold)",
-    "active": false,
     "rateType": "TIN",
     "rate": 0.0311,
     "paymentsPerYear": 52,
@@ -38,7 +35,6 @@
   {
     "id": "myinvestor-12",
     "name": "Myinvestor 12meses Premium",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.035,
     "paymentsPerYear": 1,
@@ -50,7 +46,6 @@
   {
     "id": "b100-health",
     "name": "B100 Health",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.0285,
     "paymentsPerYear": 12,
@@ -62,7 +57,6 @@
   {
     "id": "myinvestor-3",
     "name": "MyInvestor 3mes Premium",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.03,
     "paymentsPerYear": 4,
@@ -74,7 +68,6 @@
   {
     "id": "monzo",
     "name": "Monzo",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.025,
     "paymentsPerYear": 12,
@@ -86,7 +79,6 @@
   {
     "id": "myinvestor-corriente",
     "name": "MyInvestor Corriente Premium",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.026,
     "paymentsPerYear": 12,
@@ -98,7 +90,6 @@
   {
     "id": "myinvestor-1",
     "name": "MyInvestor 1mes",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.02,
     "paymentsPerYear": 12,
@@ -110,7 +101,6 @@
   {
     "id": "rev-metal",
     "name": "Rev Metal",
-    "active": false,
     "rateType": "TAE",
     "rate": 0.0202,
     "paymentsPerYear": 365,
@@ -122,7 +112,6 @@
   {
     "id": "b100-save",
     "name": "B100 Save",
-    "active": true,
     "rateType": "TIN",
     "rate": 0.01737,
     "paymentsPerYear": 12,
@@ -134,7 +123,6 @@
   {
     "id": "bunq-10k",
     "name": "Bunq (<10k)",
-    "active": false,
     "rateType": "TIN",
     "rate": 0.0161,
     "paymentsPerYear": 52,
@@ -146,7 +134,6 @@
   {
     "id": "rev-ultra",
     "name": "Rev Ultra",
-    "active": false,
     "rateType": "TAE",
     "rate": 0.0227,
     "paymentsPerYear": 365,
@@ -158,7 +145,6 @@
   {
     "id": "bunq-under",
     "name": "Bunq (Under threshold)",
-    "active": false,
     "rateType": "TIN",
     "rate": 0.0151,
     "paymentsPerYear": 52,
@@ -170,7 +156,6 @@
   {
     "id": "indexa",
     "name": "Indexa",
-    "active": true,
     "rateType": "TIN",
     "rate": 0.015,
     "paymentsPerYear": 4,
@@ -182,7 +167,6 @@
   {
     "id": "rev-premium",
     "name": "Rev Premium",
-    "active": false,
     "rateType": "TAE",
     "rate": 0.0151,
     "paymentsPerYear": 365,
@@ -194,7 +178,6 @@
   {
     "id": "rev-standard",
     "name": "Rev Standard",
-    "active": true,
     "rateType": "TAE",
     "rate": 0.0125,
     "paymentsPerYear": 365,
@@ -206,7 +189,6 @@
   {
     "id": "rev-plus",
     "name": "Rev Plus",
-    "active": false,
     "rateType": "TAE",
     "rate": 0.0125,
     "paymentsPerYear": 365,

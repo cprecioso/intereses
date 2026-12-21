@@ -14,7 +14,7 @@ export interface ProductForm {
 }
 
 export type FormErrors = Partial<Record<keyof ProductForm, string>>;
-export type FormValues = Omit<Product, "id" | "active">;
+export type FormValues = Omit<Product, "id">;
 
 export const emptyForm: ProductForm = {
   name: "",
