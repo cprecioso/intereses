@@ -18,13 +18,16 @@ export function SettingField<T extends number | null>({ label, unit, value, scal
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(() => format(value, scale));
-  const [error, setError] = useState<string>();
+  // A new error waits until the field loses the focus.
+  const [showError, setShowError] = useState(true);
+  const error = showError ? parse(text).error : undefined;
+  const isUsed = value !== null && parse(format(value, scale)).error === undefined;
 
   // The value can also change from another tab.
   useEffect(() => {
     if (document.activeElement === input.current) return;
     setText(format(value, scale));
-    setError(undefined);
+    setShowError(true);
   }, [value, scale]);
 
   return (
@@ -43,13 +46,12 @@ export function SettingField<T extends number | null>({ label, unit, value, scal
           onChange={(event) => {
             setText(event.target.value);
             const parsed = parse(event.target.value);
-            if (parsed.value === undefined) return;
-            setError(undefined);
-            onChange(parsed.value);
+            if (parsed.value !== undefined) onChange(parsed.value);
+            if (parsed.value !== undefined || error === undefined) setShowError(false);
           }}
           onBlur={() => {
             const parsed = parse(text);
-            setError(parsed.error);
+            setShowError(true);
             if (parsed.value !== undefined) setText(format(parsed.value, scale));
           }}
         />
@@ -57,7 +59,7 @@ export function SettingField<T extends number | null>({ label, unit, value, scal
       </div>
       {error && (
         <p id={`${id}-error`} className="error" role="alert">
-          {error}.{value !== null && ` Se sigue usando ${format(value, scale)} ${unit}.`}
+          {error}.{isUsed && ` Se sigue usando ${format(value, scale)} ${unit}.`}
         </p>
       )}
     </div>

@@ -44,8 +44,11 @@ export function JsonDialog({ title, product, otherProducts, onSave, onClose }: P
             />
             <p id={`${id}-help`} className="hint">
               Los intereses van en tanto por uno (0.025 es un 2,5 %) y con "periodicity": 1 si son TAE. Para poner
-              tramos, cambia el número de "interest" por una lista: {'[{ "from": 0, "interest": 0.01 }, …]'}. Cada "id"
-              tiene que ser distinto; si cambias uno, ese elemento vuelve a estar activado.
+              tramos, cambia el número de "interest" por una lista: {'[{ "from": 0, "interest": 0.01 }, …]'}. Para
+              escribir una cantidad en la tabla, añade{" "}
+              {'"parameters": [{ "kind": "amount", "id": "mi-maximo", "name": "Máximo" }]'} al producto y pon{" "}
+              {'{ "parameter": "mi-maximo" }'} en lugar del número. Cada "id" tiene que ser distinto; si cambias uno,
+              ese elemento vuelve a estar activado.
             </p>
             <div id={`${id}-errors`} role="alert">
               {errors.length > 0 && (

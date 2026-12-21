@@ -5,10 +5,11 @@ import { getActiveAccounts } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { JsonDialog } from "./JsonDialog";
 import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
+import { applyParameters, getMissing } from "./parameters";
 import { createProviderExample, newId } from "./productJson";
 import { ProviderDialog } from "./ProviderDialog";
 import { ResultsTable } from "./ResultsTable";
-import type { Account, Plan, Product, Provider } from "./schemas";
+import { getAccounts, type Account, type Plan, type Product, type Provider } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { useStore, useWarning } from "./store";
@@ -30,15 +31,33 @@ const WARNINGS = {
     "No se pueden leer tus datos guardados: están dañados o son de una versión más nueva de la aplicación. Siguen en el navegador, pero ahora ves la lista inicial y los cambios no se guardarán. Prueba a recargar la página. Si no se arregla, borra los datos del sitio para empezar de nuevo.",
 };
 
+const list = new Intl.ListFormat("es-ES");
+
 export function App() {
-  const { products, total, taxRate, excluded, ...actions } = useStore();
+  const { products, total, taxRate, excluded, parameters, ...actions } = useStore();
   const warning = useWarning();
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const focusNext = useRef<string | null>(null);
-  const { simulation, lastSplit, status } = useSimulation(products, total, taxRate, excluded);
+  const used = applyParameters({ products, parameters, excluded });
+  const { simulation, lastSplit, status } = useSimulation(used.products, total, taxRate, used.excluded);
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
+  const canUseAny = getActiveAccounts(used.products, used.excluded).length > 0;
+  const missing = products.flatMap((product) => {
+    const names = getMissing(product, { parameters, excluded }).map(({ name }) => `«${name}»`);
+    return names.length > 0 ? [`${list.format(names)} de ${product.name}`] : [];
+  });
+
+  // The products in the table have values instead of references. The dialogs need the saved ones.
+  function editAccount({ id }: Account) {
+    setDialog({ kind: "account", ...products.flatMap(getAccounts).find(({ account }) => account.id === id) });
+  }
+
+  function editProvider({ id }: Provider) {
+    const provider = products.find((product) => product.id === id);
+    if (provider?.kind === "provider") setDialog({ kind: "provider", provider });
+  }
 
   function saveAccount(values: AccountValues) {
     const id = (dialog?.kind === "account" && dialog.account?.id) || newId();
@@ -119,9 +138,15 @@ export function App() {
             ) : (
               <Staircase simulation={lastSplit} total={lastSplit.total ?? total} />
             )}
-            {simulation.unallocated > 0 && (
+            {missing.length > 0 && (
               <p className="notice">
-                {getActiveAccounts(products, excluded).length > 0
+                Faltan datos en la tabla: {missing.join("; ")}. Sin ellos, las cuentas que los necesitan no reciben
+                dinero.
+              </p>
+            )}
+            {simulation.unallocated > 0 && (canUseAny || missing.length === 0) && (
+              <p className="notice">
+                {canUseAny
                   ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: ${
                       Object.values(simulation.shares).some(({ skipped }) => skipped)
                         ? "ningún producto activado te daría más interés neto con ese dinero"
@@ -178,8 +203,8 @@ export function App() {
           <ResultsTable
             simulation={simulation}
             showAmounts={total !== null}
-            onEditAccount={(account, parent) => setDialog({ kind: "account", account, parent })}
-            onEditProvider={(provider) => setDialog({ kind: "provider", provider })}
+            onEditAccount={editAccount}
+            onEditProvider={editProvider}
           />
         )}
         <p className="footnote">
@@ -230,7 +255,7 @@ export function App() {
           onClose={() => setDialog(null)}
         >
           Se perderán los productos que has añadido y los cambios que has hecho en la lista, y todos quedarán activados.
-          El dinero total y los impuestos no cambian.
+          El dinero total, los impuestos y los datos que has escrito en la tabla no cambian.
         </ConfirmDialog>
       )}
     </main>

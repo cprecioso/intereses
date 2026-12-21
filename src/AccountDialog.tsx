@@ -6,6 +6,7 @@ import {
   toAccountForm,
   type AccountForm,
   type AccountValues,
+  type AmountForm,
   type FormErrors,
 } from "./accountForm";
 import { toTae, toTin } from "./calc";
@@ -50,11 +51,25 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
     document.getElementById(`${id}-${Object.keys(parsed.errors)[0]}`)?.focus();
   }
 
-  const field = (key: "name" | "paymentPeriodicity" | "min" | "max") => ({
+  const field = (key: "name" | "paymentPeriodicity") => ({
     id: `${id}-${key}`,
     value: form[key],
     error: errors[key],
     onChange: (value: string) => set({ [key]: value }),
+  });
+
+  const parameters = (parent?.provider ?? account)?.parameters ?? [];
+  const amountField = (key: string, amount: AmountForm, hint: string, onChange: (value: string) => void) => ({
+    id: `${id}-${key}`,
+    error: errors[key],
+    onChange,
+    ...(typeof amount === "string"
+      ? { value: amount, unit: "€", hint }
+      : {
+          value: "En la tabla",
+          readOnly: true,
+          hint: `Usa el parámetro «${parameters.find(({ id }) => id === amount.parameter)?.name}»`,
+        }),
   });
 
   return (
@@ -87,13 +102,9 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
               <div key={i} className={form.brackets.length > 1 ? "columns" : undefined}>
                 {form.brackets.length > 1 && (
                   <Field
-                    id={`${id}-from${i}`}
                     label={`Tramo ${i + 1}, desde`}
-                    unit="€"
-                    value={from}
                     readOnly={i === 0}
-                    error={errors[`from${i}`]}
-                    onChange={(from) => setBracket(i, { from })}
+                    {...amountField(`from${i}`, from, "", (from) => setBracket(i, { from }))}
                   />
                 )}
                 <Field
@@ -113,8 +124,11 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
               {...field("paymentPeriodicity")}
             />
             <div className="columns">
-              <Field label="Mínimo" unit="€" hint="En blanco si no tiene" {...field("min")} />
-              <Field label="Máximo" unit="€" hint="En blanco si no tiene límite" {...field("max")} />
+              <Field label="Mínimo" {...amountField("min", form.min, "En blanco si no tiene", (min) => set({ min }))} />
+              <Field
+                label="Máximo"
+                {...amountField("max", form.max, "En blanco si no tiene límite", (max) => set({ max }))}
+              />
             </div>
             <FeeFields
               idPrefix={id}
