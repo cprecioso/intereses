@@ -27,10 +27,10 @@ export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Prop
             Máximo
           </th>
           <th role="columnheader" className="number">
-            Comisión al año
+            TAE tras impuestos
           </th>
           <th role="columnheader" className="number">
-            TAE final
+            Comisión al año
           </th>
           {showAmounts && (
             <>
@@ -74,7 +74,7 @@ export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Prop
 
 function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omit<Props, "simulation">) {
   const { product, allocated, interest } = result;
-  const paysFeeOnLess = result.partlyFilled && result.yearlyFees > 0;
+  const note = explain(result);
   return (
     <tr role="row" className={allocated > 0 ? "funded" : product.active ? undefined : "off"}>
       <td role="cell" className="toggle">
@@ -88,12 +88,7 @@ function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omi
       </td>
       <th role="rowheader" scope="row" className="name">
         {product.name}
-        {(paysFeeOnLess || interest < 0) && (
-          <small>
-            Con {formatEuros(allocated)} rinde un {formatPercent(interest / allocated)}, porque la comisión se paga
-            entera.
-          </small>
-        )}
+        {note && <small>{note}</small>}
       </th>
       <td role="cell" className="number detail" data-label="TAE">
         {formatPercent(result.tae)}
@@ -104,22 +99,18 @@ function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omi
       <td role="cell" className="number detail" data-label="Máximo">
         {product.max === null ? "Sin límite" : formatEuros(product.max)}
       </td>
+      <td role="cell" className="number net-rate" data-label="TAE tras imp.">
+        {formatPercent(result.netRate)}
+      </td>
       <td role="cell" className="number detail" data-label="Comisión al año">
         {formatEuros(result.yearlyFees)}
-      </td>
-      <td role="cell" className="number final" data-label="TAE final">
-        {formatPercent(result.finalRate)}
       </td>
       {showAmounts && (
         <>
           <td role="cell" className="number amount" data-label="Cantidad">
             {formatEuros(allocated)}
           </td>
-          <td
-            role="cell"
-            className={interest < 0 ? "number interest negative" : "number interest"}
-            data-label="Interés neto"
-          >
+          <td role="cell" className="number interest" data-label="Interés neto">
             {formatEuros(interest)}
           </td>
         </>
@@ -136,4 +127,15 @@ function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omi
       </td>
     </tr>
   );
+}
+
+function explain({ allocated, interest, yearlyFees, skipped }: Result): string | null {
+  if (allocated > 0 && yearlyFees > 0) {
+    return `Con la comisión, estos ${formatEuros(allocated)} rinden un ${formatPercent(interest / allocated)}.`;
+  }
+  if (skipped === null) return null;
+  if (skipped.reason === "no-return") return "No recibe dinero porque no rinde nada después de impuestos.";
+  return skipped.loss < 0.005
+    ? "No recibe dinero porque, con su comisión, no ganarías más en total."
+    : `No recibe dinero porque, con su comisión, ganarías ${formatEuros(skipped.loss)} menos al año en total.`;
 }

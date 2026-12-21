@@ -1,3 +1,5 @@
+import { allocate, roundToCents } from "./allocate";
+
 export interface Product {
   id: string;
   name: string;
@@ -19,22 +21,27 @@ export interface Result {
   product: Product;
   tae: number;
   tin: number;
+  /** Yearly return after tax and before fees. Sort key. */
+  netRate: number;
   yearlyFees: number;
-  /** Net yearly return after tax and fees if the product were filled. Sort key. */
-  finalRate: number;
   allocated: number;
-  /** Net yearly interest on `allocated`, after the whole fixed fee. */
+  /** Yearly interest on `allocated`, after tax and the whole fee. */
   interest: number;
-  /** The product has money, but less than the deposit `finalRate` assumes. */
-  partlyFilled: boolean;
+  /**
+   * Why an active product gets no money, when its rate suggests it should. `loss` is
+   * how much less all the products would yield together if this one were used.
+   */
+  skipped: { reason: "fee"; loss: number } | { reason: "no-return" } | null;
 }
 
 export interface Simulation {
-  /** Best to worst. */
+  /** By net rate, highest first. */
   results: Result[];
   allocated: number;
   unallocated: number;
   interest: number;
+  /** False if a better allocation may exist. */
+  optimal: boolean;
 }
 
 export function tinToTae(tin: number, paymentsPerYear: number): number {
@@ -55,54 +62,53 @@ export function bothRates(product: Pick<Product, "rateType" | "rate" | "payments
     : { tae: tinToTae(rate, paymentsPerYear), tin: rate };
 }
 
-/**
- * Without a total (null), nothing is allocated and the ranking assumes enough
- * money to fill every product up to its maximum.
- */
+/** Without a total (null), nothing is allocated. */
 export function simulate(products: Product[], total: number | null, taxRate: number): Simulation {
-  const evaluated = products.map((product) => {
-    const { tae, tin } = bothRates(product);
-    const rateAfterTax =
-      product.taxTiming === "payment"
-        ? tinToTae(tin * (1 - taxRate), product.paymentsPerYear)
-        : tinToTae(tin, product.paymentsPerYear) * (1 - taxRate);
-    const yearlyFees = product.monthlyFee * 12 + product.yearlyFee;
-    // The ranking assumes as much of the total as the product accepts.
-    const deposit = Math.min(total ?? Infinity, product.max ?? Infinity);
-    const finalRate = deposit > 0 ? rateAfterTax - yearlyFees / deposit : 0;
-    return { product, tae, tin, rateAfterTax, yearlyFees, deposit, finalRate };
-  });
+  const money = total ?? 0;
+  const options = products.map((product) => ({
+    rate: netRate(product, taxRate),
+    capacity: product.active ? (product.max ?? Infinity) : 0,
+    fee: product.monthlyFee * 12 + product.yearlyFee,
+  }));
+  const { amounts, interest, optimal } = allocate(options, money);
+  const allocated = roundToCents(amounts.reduce((sum, amount) => sum + amount, 0));
+  const unallocated = roundToCents(money - allocated);
+  const lowestUsedRate = Math.min(...options.filter((_, i) => amounts[i] > 0).map((option) => option.rate));
 
-  // The sort is stable, so ties keep the list's order.
-  evaluated.sort((a, b) => sortKey(b.finalRate) - sortKey(a.finalRate));
+  function whySkipped(i: number): Result["skipped"] {
+    const { rate, fee } = options[i];
+    if (money === 0 || !optimal || !products[i].active || amounts[i] > 0) return null;
+    if (rate <= 0) return unallocated > 0 ? { reason: "no-return" } : null;
+    if (fee === 0 || (unallocated === 0 && rate <= lowestUsedRate)) return null;
+    const withFeePaid = allocate(options.with(i, { ...options[i], fee: 0 }), money);
+    return { reason: "fee", loss: Math.max(0, interest - (withFeePaid.interest - fee)) };
+  }
 
-  let unallocated = total ?? 0;
-  const results = evaluated.map(({ rateAfterTax, deposit, ...rest }): Result => {
-    const { active, max } = rest.product;
-    const allocated = active ? Math.min(unallocated, max ?? Infinity) : 0;
-    unallocated = roundToCents(unallocated - allocated);
+  const results = products.map((product, i): Result => {
+    const { rate, fee } = options[i];
     return {
-      ...rest,
-      allocated,
-      interest: allocated > 0 ? allocated * rateAfterTax - rest.yearlyFees : 0,
-      partlyFilled: allocated > 0 && allocated < deposit,
+      product,
+      ...bothRates(product),
+      netRate: rate,
+      yearlyFees: fee,
+      allocated: amounts[i],
+      interest: amounts[i] > 0 ? amounts[i] * rate - fee : 0,
+      skipped: whySkipped(i),
     };
   });
+  // The sort is stable, so ties keep the list's order.
+  results.sort((a, b) => b.netRate - a.netRate);
 
-  return {
-    results,
-    allocated: roundToCents((total ?? 0) - unallocated),
-    unallocated,
-    interest: results.reduce((sum, result) => sum + result.interest, 0),
-  };
+  return { results, allocated, unallocated, interest, optimal };
 }
 
-/** Drops floating-point noise, so that equal returns count as a tie. */
-function sortKey(rate: number): number {
-  return Math.round(rate * 1e10);
-}
-
-/** Without this, a leftover like 1e-14 € would "fund" a product and charge its fee. */
-function roundToCents(euros: number): number {
-  return Math.round(euros * 100) / 100;
+/** Yearly return after tax and before fees. */
+function netRate(product: Product, taxRate: number): number {
+  const { tin } = bothRates(product);
+  const rate =
+    product.taxTiming === "payment"
+      ? tinToTae(tin * (1 - taxRate), product.paymentsPerYear)
+      : tinToTae(tin, product.paymentsPerYear) * (1 - taxRate);
+  // Drops floating-point noise, so that equal returns count as a tie.
+  return Math.round(rate * 1e12) / 1e12;
 }

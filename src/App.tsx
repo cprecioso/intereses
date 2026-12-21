@@ -105,10 +105,7 @@ export function App({ store }: { store: Store }) {
           />
         </div>
         {total === null ? (
-          <p className="empty">
-            Escribe tu dinero total para ver cómo repartirlo y cuánto ganarías al año. De momento, los productos se
-            ordenan como si llenaras cada uno hasta su máximo.
-          </p>
+          <p className="empty">Escribe tu dinero total para ver cómo repartirlo y cuánto ganarías al año.</p>
         ) : (
           <>
             <dl className="totals">
@@ -129,8 +126,17 @@ export function App({ store }: { store: Store }) {
             {simulation.unallocated > 0 && (
               <p className="notice">
                 {products.some((p) => p.active)
-                  ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: los productos activados no admiten más.`
+                  ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: ${
+                      simulation.results.some((r) => r.skipped)
+                        ? "ningún producto activado te daría más interés neto con ese dinero"
+                        : "los productos activados no admiten más"
+                    }.`
                   : "No hay ningún producto activado. Activa alguno para repartir el dinero."}
+              </p>
+            )}
+            {!simulation.optimal && (
+              <p className="notice">
+                Hay demasiadas combinaciones de comisiones para comprobarlas todas: puede que exista un reparto mejor.
               </p>
             )}
           </>
@@ -163,9 +169,9 @@ export function App({ store }: { store: Store }) {
           />
         )}
         <p className="footnote">
-          La TAE final es lo que rinde un producto en un año, después de impuestos y comisiones,{" "}
-          {total === null ? "si lo llenas hasta su máximo" : "con todo el dinero tuyo que admite"}. El dinero se reparte
-          de mayor a menor TAE final entre los productos activados.
+          Los productos se ordenan por su TAE tras impuestos, que no descuenta la comisión.
+          {total !== null &&
+            " El interés neto sí la descuenta: se paga entera si el producto recibe dinero, y nada si no. El dinero se reparte entre los productos activados de la forma que da más interés neto en total."}
         </p>
       </section>
 
