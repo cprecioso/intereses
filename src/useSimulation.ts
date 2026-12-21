@@ -8,6 +8,9 @@ type SplitInput = Parameters<typeof splitMoney>;
 /** Below this, a message would only flicker. */
 const SLOW_MS = 400;
 
+/** Ready for the next calculation. A busy one is terminated instead. */
+let idleWorker: Worker | undefined;
+
 interface CurrentSimulation {
   /**
    * With the current products and rates. The money comes from a worker, so until it
@@ -29,10 +32,17 @@ export function useSimulation(products: Product[], total: number | null, taxRate
   const [problem, setProblem] = useState<{ input: string; status: "slow" | "failed" }>();
 
   useEffect(() => {
-    const worker = new SplitWorker();
+    const worker = idleWorker ?? new SplitWorker();
+    idleWorker = undefined;
+    let busy = true;
     const timer = setTimeout(() => setProblem({ input, status: "slow" }), SLOW_MS);
 
-    worker.onmessage = ({ data: split }: MessageEvent<Split>) => setAnswer({ input, split });
+    worker.onmessage = ({ data: split }: MessageEvent<Split>) => {
+      busy = false;
+      idleWorker = worker;
+      clearTimeout(timer);
+      setAnswer({ input, split });
+    };
     worker.onerror = (event) => {
       console.error(event.message);
       clearTimeout(timer);
@@ -42,7 +52,7 @@ export function useSimulation(products: Product[], total: number | null, taxRate
 
     return () => {
       clearTimeout(timer);
-      worker.terminate();
+      if (busy) worker.terminate();
     };
   }, [input]);
 
