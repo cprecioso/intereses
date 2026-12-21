@@ -1,8 +1,17 @@
+import type { Amount } from "./schemas";
+
 const euros = new Intl.NumberFormat("es-ES", {
   style: "currency",
   currency: "EUR",
   useGrouping: "always",
   signDisplay: "negative",
+});
+/** Without cents if there are none. */
+const shortEuros = new Intl.NumberFormat("es-ES", {
+  style: "currency",
+  currency: "EUR",
+  useGrouping: "always",
+  trailingZeroDisplay: "stripIfInteger",
 });
 const percent = new Intl.NumberFormat("es-ES", {
   style: "percent",
@@ -16,11 +25,14 @@ const plain = new Intl.NumberFormat("es-ES", {
 });
 
 export const formatEuros = (value: number) => euros.format(value);
-export const formatPercent = (fraction: number) => percent.format(fraction);
-/** "1,52-3,16 %", or a single percentage if both look the same. */
-export function formatPercentRange(from: number, to: number): string {
-  return formatPercent(from) === formatPercent(to) ? formatPercent(from) : percent.formatRange(from, to);
+export function formatLimits(min: Amount | null, max: Amount | null): string {
+  if (typeof max === "object" && max) return "Falta el máximo";
+  if (typeof min === "object" && min) return "Falta el mínimo";
+  if (min === null) return max === null ? "Sin límite" : `Hasta ${shortEuros.format(max)}`;
+  if (max === null) return `Desde ${shortEuros.format(min)}`;
+  return min === max ? shortEuros.format(max) : shortEuros.formatRange(min, max);
 }
+export const formatPercent = (fraction: number) => percent.format(fraction);
 
 /** For text fields: every decimal, no unit. */
 export const formatNumber = (value: number) => plain.format(value);

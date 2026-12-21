@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatNumber, type Parsed } from "./numbers";
 
 interface Props<T extends number | null> {
-  label: string;
+  label: ReactNode;
   unit: string;
   value: T;
   /** What to multiply the value by to show it. */

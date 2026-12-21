@@ -69,12 +69,9 @@ export function allocate(options: Option[], plans: PlanOption[], total: number):
   return best;
 }
 
-/**
- * The highest interest if this option has to be used: with its fee, its minimum, or money
- * in a bracket that pays more than the one before. null = the total isn't enough for it.
- */
+/** The highest interest if this option has to be used. null = the total isn't enough for its minimum. */
 export function interestUsing(option: number, options: Option[], plans: PlanOption[], total: number): number | null {
-  const canBeEmpty = !isDecision(options[option]);
+  const canBeEmpty = options[option].fee === 0 && options[option].min === 0;
   const ways = options
     .flatMap((option, i) => getWays(option, i, total))
     .filter((way) =>
@@ -83,11 +80,6 @@ export function interestUsing(option: number, options: Option[], plans: PlanOpti
   if (!ways.some((way) => way.option === option)) return null;
   const { optimal, interest } = findBest(options.length, ways, plans, total, option);
   return optimal ? interest : null;
-}
-
-/** True if using the option is a yes/no decision by itself, and not only a matter of rates. */
-export function isDecision(option: Option): boolean {
-  return option.fee > 0 || option.min > 0 || getStarts(option.brackets).length > 1;
 }
 
 /** The brackets that pay more than the one before. To use one of them, the ones before have to be full. */

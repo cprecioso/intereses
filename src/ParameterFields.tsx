@@ -1,65 +1,50 @@
-import { useId } from "react";
 import { getMissing, parseParameter } from "./parameters";
-import type { Parameter, Product } from "./schemas";
+import { getAccounts, type Product } from "./schemas";
 import { SettingField } from "./SettingField";
 import { useStore } from "./store";
 
-const list = new Intl.ListFormat("es-ES");
-
-/** What the user has to say about a product, in its row. */
-export function ParameterFields({ productId }: { productId: string }) {
-  const { products, parameters: values, excluded, setParameter } = useStore();
-  const product = products.find(({ id }) => id === productId);
-  if (!product?.parameters?.length) return null;
-
-  const missing = getMissing(product, { parameters: values, excluded });
+/** What the user has to say about a product, except its plan and where its brackets start: their lines have that. */
+export function ParameterFields({ product }: { product: Product }) {
+  const { parameters: values, excluded } = useStore();
+  const limits = getAccounts(product).flatMap(({ account: { min, max } }) => [min, max]);
   return (
-    <div className="parameters">
-      {product.parameters.map((parameter) => {
-        const { kind, id, name } = parameter;
-        const value = values[id];
-        return kind === "plan" ? (
-          <PlanField key={id} parameter={parameter} product={product} />
-        ) : (
-          <SettingField
-            key={id}
-            label={name}
-            unit="€"
-            value={typeof value === "number" ? value : null}
-            parse={(text) => parseParameter(text, id, product, values)}
-            onChange={(value) => setParameter(id, value)}
-          />
-        );
-      })}
-      {missing.length > 0 && (
-        <p className="hint">Para que reciba dinero, rellena {list.format(missing.map(({ name }) => `«${name}»`))}.</p>
+    <>
+      {product.parameters
+        ?.filter(({ id }) => limits.some((limit) => typeof limit === "object" && limit?.parameter === id))
+        .map(({ id, name }) => (
+          <AmountField key={id} product={product} parameterId={id} label={name} />
+        ))}
+      {getMissing(product, { parameters: values, excluded }).length > 0 && (
+        <small>No recibe dinero hasta que lo completes</small>
       )}
-    </div>
+    </>
   );
 }
 
-function PlanField({ parameter, product }: { parameter: Parameter; product: Product }) {
-  const id = useId();
-  const value = useStore(({ parameters }) => parameters[parameter.id]);
-  const setParameter = useStore((state) => state.setParameter);
-  const plans = product.kind === "provider" ? product.plans : [];
+interface AmountFieldProps {
+  /** The saved one, with references. */
+  product: Product;
+  parameterId: string;
+  label: string;
+}
+
+/** With the parameter's name for screen readers, if the label is another. */
+export function AmountField({ product, parameterId, label }: AmountFieldProps) {
+  const { parameters: values, setParameter } = useStore();
+  const name = product.parameters?.find(({ id }) => id === parameterId)?.name;
+  const value = values[parameterId];
   return (
-    <div className="setting">
-      <label htmlFor={id}>{parameter.name}</label>
-      <div className="setting-input">
-        <select
-          id={id}
-          value={plans.find((plan) => plan.id === value)?.id ?? ""}
-          onChange={(event) => setParameter(parameter.id, event.target.value || null)}
-        >
-          <option value="">Sin elegir</option>
-          {plans.map((plan) => (
-            <option key={plan.id} value={plan.id}>
-              {plan.name}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
+    <SettingField
+      label={
+        <>
+          {label}
+          {label !== name && <span className="visually-hidden">: {name}</span>}
+        </>
+      }
+      unit="€"
+      value={typeof value === "number" ? value : null}
+      parse={(text) => parseParameter(text, parameterId, product, values)}
+      onChange={(value) => setParameter(parameterId, value)}
+    />
   );
 }

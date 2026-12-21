@@ -26,10 +26,12 @@ interface Props {
   onDelete: (id: string) => void;
   /** Gets what is typed, if it's valid. */
   onEditJson: (values: AccountValues | undefined) => void;
+  /** Gets the same. */
+  onEditProvider: (values: AccountValues | undefined) => void;
   onClose: () => void;
 }
 
-export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, onClose }: Props) {
+export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, onEditProvider, onClose }: Props) {
   const id = useId();
   const [form, setForm] = useState(() => (account ? toAccountForm(account) : emptyAccountForm));
   const [submitted, setSubmitted] = useState(false);
@@ -159,7 +161,15 @@ export function AccountDialog({ account, parent, onSave, onDelete, onEditJson, o
                 En cada pago de intereses
               </label>
             </fieldset>
-            {!parent && (
+            {parent ? (
+              <p className="hint">
+                Para cambiar sus planes y comisiones, o para eliminarlo entero,{" "}
+                <button type="button" className="link" onClick={() => onEditProvider(parsed.values)}>
+                  edita {parent.provider.name}
+                </button>
+                .
+              </p>
+            ) : (
               <p className="hint">
                 Para poner {account ? "tramos" : "planes o tramos"} con distinto interés,{" "}
                 <button type="button" className="link" onClick={() => onEditJson(parsed.values)}>

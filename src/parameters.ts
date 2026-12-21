@@ -3,6 +3,7 @@ import { formatNumber, parseOptionalEuros, type Parsed } from "./numbers";
 import {
   getAccounts,
   getReferences,
+  hasPlanChoice,
   mapAccounts,
   type Amount,
   type Data,
@@ -12,9 +13,6 @@ import {
 } from "./schemas";
 
 type Values = Data["parameters"];
-
-/** True if the user chooses the plan, and not the app. */
-export const hasPlanChoice = (product: Product) => product.parameters?.some(({ kind }) => kind === "plan") ?? false;
 
 function getChosenPlan(product: Product, values: Values): Plan | undefined {
   const choice = product.parameters?.find(({ kind }) => kind === "plan");
@@ -39,14 +37,21 @@ export function getExcluded({ products, parameters, excluded }: Pick<Data, "prod
   }, excluded);
 }
 
-/** The data for the split: values instead of references, and without the accounts that need a missing one. */
+/**
+ * The data for the split and the table: values instead of references and, where the user chooses the plan, only
+ * that one, or none yet. The accounts that need a missing value are excluded.
+ */
 export function applyParameters(data: Pick<Data, "products" | "parameters" | "excluded">) {
-  const products = data.products.map((product) => fillIn(product, data.parameters));
-  const unusable = products.flatMap((product) =>
-    getAccounts(product)
-      .filter(({ account }) => isChoiceMissing(product, data.parameters) || getReferences(account).length > 0)
-      .map(({ account }) => account.id),
-  );
+  const products = data.products.map((saved) => {
+    const product = fillIn(saved, data.parameters);
+    if (product.kind === "account" || !hasPlanChoice(product)) return product;
+    const chosen = getChosenPlan(product, data.parameters);
+    return { ...product, plans: chosen ? [chosen] : [] };
+  });
+  const unusable = products
+    .flatMap(getAccounts)
+    .filter(({ account }) => getReferences(account).length > 0)
+    .map(({ account }) => account.id);
   return { products, excluded: [...getExcluded(data), ...unusable] };
 }
 
@@ -70,7 +75,7 @@ export function parseParameter(text: string, id: string, product: Product, value
 }
 
 /** Leaves the references whose value is missing or wrong. */
-function fillIn(product: Product, values: Values): Product {
+export function fillIn(product: Product, values: Values): Product {
   const fill = <T extends Amount | null>(amount: T) => {
     if (typeof amount !== "object" || amount === null) return amount;
     const value = values[amount.parameter];
