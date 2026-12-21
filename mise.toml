@@ -1,0 +1,18 @@
+# The versions are in .node-version and package.json (`packageManager`).
+monorepo_root = true # needed to import the scripts
+
+[settings]
+experimental = true # for `mise deps`
+idiomatic_version_file_enable_tools = ["node", "pnpm"]
+lockfile = true
+task.auto_infer = ["node"] # imports the scripts in package.json as tasks
+
+[monorepo]
+config_roots = ["."]
+lockfile = true
+
+[deps.pnpm]
+
+# Replaces the imported script: mise adds `--` to it, and `tsc` rejects that.
+[tasks]
+typecheck = "pnpm run typecheck"

@@ -1,2 +1,2 @@
 # Prettier already skips everything in .gitignore.
-package-lock.json
+pnpm-lock.yaml
