@@ -837,7 +837,12 @@ fieldset {
 
   tbody .part {
     grid-template: "name net-rate amount" / minmax(0, 1fr) auto var(--amount);
+    column-gap: 0.5rem;
     padding-left: 1.25rem;
+  }
+
+  .part .net-rate {
+    margin-right: 0.5rem;
   }
 
   tfoot tr {
@@ -860,6 +865,15 @@ fieldset {
 
   .dialog-actions .danger-text {
     flex-basis: 100%;
+  }
+}
+
+/* The rate doesn't fit beside the name. */
+@media (max-width: 24rem) {
+  tbody .part {
+    grid-template:
+      "name amount"
+      "net-rate amount" / minmax(0, 1fr) var(--amount);
   }
 }
 
