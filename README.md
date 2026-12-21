@@ -28,23 +28,6 @@ En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, 
 
 Cada push a `main` se publica en Vercel.
 
-## Página
-
-No hay `index.html`: la página entera es un componente de React, `src/Document.tsx`. El build la genera una sola vez con [Nitro](https://nitro.build), así que lo que se publica son archivos estáticos, sin servidor. Con `mise run dev`, Nitro la genera en cada petición.
-
-Los datos solo están en el navegador, así que el HTML lleva la página sin ellos y sin ninguna cifra (`src/Loading.tsx`). Al abrirla, React la hidrata, lee los datos guardados y muestra la aplicación.
-
-## Código
-
-- `src/entry-server.tsx` y `src/entry-client.tsx`: generan el HTML y lo hidratan.
-- `src/Page.tsx`: carga los datos guardados y elige qué mostrar.
-- `src/calc.ts`: el cálculo, en funciones puras.
-- `src/initialProducts.ts`: la lista inicial de productos.
-- `src/numbers.ts`: lectura y formato de números en español.
-- `src/productForm.ts`: validación del editor.
-- `src/store.ts`: los datos guardados en IndexedDB, con [TanStack DB](https://tanstack.com/db).
-- El resto son componentes de React.
-
 ## Cómo se calcula
 
 - **TAE final**: rentabilidad neta de un producto si recibe todo el dinero que admite (el total o su máximo, lo que sea menor). Decide el orden; los empates siguen el orden de la lista. Si no has escrito el total, supone que llenas cada producto hasta su máximo.
@@ -55,5 +38,4 @@ Los datos solo están en el navegador, así que el HTML lleva la página sin ell
 
 - Se guardan los productos, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
-- Si había datos de la primera versión, que usaba `localStorage`, se importan una vez.
-- Si los datos no se pueden leer, la aplicación avisa y no los toca. Si un cambio no se puede guardar, avisa y lo deshace.
+- Si los datos no se pueden leer, la aplicación avisa, no los toca y funciona con la lista inicial, sin guardar los cambios. Si un cambio no se puede guardar, avisa y lo deshace.
