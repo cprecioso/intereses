@@ -108,30 +108,28 @@ export function App({ store }: { store: Store }) {
             ordenan como si llenaras cada uno hasta su máximo.
           </p>
         ) : (
-          <>
-            <dl className="totals">
-              <div className="total-interest">
-                <dt>Interés neto al año</dt>
-                <dd>{formatEuros(simulation.interest)}</dd>
-              </div>
-              <div>
-                <dt>Repartido</dt>
-                <dd>{formatEuros(simulation.allocated)}</dd>
-              </div>
-              <div>
-                <dt>Sin repartir</dt>
-                <dd>{formatEuros(simulation.unallocated)}</dd>
-              </div>
-            </dl>
-            <Staircase simulation={simulation} total={total} />
-            {simulation.unallocated > 0 && (
-              <p className="notice">
-                {products.some((p) => p.active)
-                  ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: los productos activados no admiten más.`
-                  : "No hay ningún producto activado. Activa alguno para repartir el dinero."}
-              </p>
-            )}
-          </>
+          <dl className="totals">
+            <div className="total-interest">
+              <dt>Interés neto al año</dt>
+              <dd>{formatEuros(simulation.interest)}</dd>
+            </div>
+            <div>
+              <dt>Repartido</dt>
+              <dd>{formatEuros(simulation.allocated)}</dd>
+            </div>
+            <div>
+              <dt>Sin repartir</dt>
+              <dd>{formatEuros(simulation.unallocated)}</dd>
+            </div>
+          </dl>
+        )}
+        <Staircase simulation={simulation} total={total} />
+        {simulation.unallocated > 0 && (
+          <p className="notice">
+            {products.some((p) => p.active)
+              ? `Quedan ${formatEuros(simulation.unallocated)} sin repartir: los productos activados no admiten más.`
+              : "No hay ningún producto activado. Activa alguno para repartir el dinero."}
+          </p>
         )}
         {saveFailed && (
           <p className="notice" role="alert">

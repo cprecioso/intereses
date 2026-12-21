@@ -118,13 +118,14 @@ button.danger-text {
 .overview {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 1.5rem 3rem;
+  column-gap: 3rem;
   align-items: start;
   margin-bottom: 2.5rem;
 }
 
 .overview > :not(.settings, .totals) {
   grid-column: 1 / -1;
+  margin-top: 1.5rem;
 }
 
 .settings,
@@ -193,26 +194,66 @@ button.danger-text {
 /* Staircase: width is money, height is net return */
 
 .staircase {
-  display: flex;
-  gap: 2px;
+  --fold: 0.35s cubic-bezier(0.25, 0.7, 0.3, 1);
+  --labels: calc(0.4rem + 2 * 1.35 * 0.875rem);
+  position: relative;
+  isolation: isolate;
+  height: calc(9.5rem + var(--labels));
+  transition:
+    height var(--fold),
+    margin var(--fold),
+    opacity var(--fold),
+    overflow 0.35s step-end allow-discrete;
 }
 
+.overview > .staircase.folded {
+  height: 0;
+  margin-top: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    height var(--fold),
+    margin var(--fold),
+    opacity var(--fold);
+}
+
+/* Staircase.tsx sets and animates `left`, `width` and the fill's `height`. */
 .step {
-  position: relative;
-  flex: 0 1 0;
-  min-width: 3px;
+  position: absolute;
+  inset-block: 0;
+  z-index: var(--layer);
+  display: flex;
+  flex-direction: column;
   container-type: inline-size;
+  /* Opaque, gaps included, to stay readable when passing over another step. */
+  background: var(--page);
+  box-shadow:
+    -2px 0 var(--page),
+    2px 0 var(--page);
 }
 
 .step:hover {
-  z-index: 1;
+  z-index: 1000;
+}
+
+.step.leaving {
+  pointer-events: none;
+}
+
+.step-label,
+.step-rate {
+  transition: opacity 0.15s;
+}
+
+.leaving :is(.step-label, .step-rate) {
+  opacity: 0;
 }
 
 /* Too narrow to read: the tooltip and the table have the details. */
 @container (max-width: 3.75rem) {
   .step-label,
   .step-rate {
-    visibility: hidden;
+    opacity: 0;
   }
 }
 
@@ -221,7 +262,8 @@ button.danger-text {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: 9.5rem;
+  flex: 1;
+  min-height: 0;
   border-bottom: 1px solid var(--control);
 }
 
@@ -233,9 +275,10 @@ button.danger-text {
 
 .step-fill {
   flex: none;
-  height: calc((100% - var(--rate-height)) * var(--share, 0));
   background: var(--step);
   border-radius: 4px 4px 0 0;
+  /* As long as the height, so that a new loss isn't tall and red at once. */
+  transition: background-color 0.35s;
 }
 
 .step:hover .step-fill:not(.empty) {
@@ -249,7 +292,6 @@ button.danger-text {
 
 .step-fill.empty {
   background: none;
-  height: 100%;
   border: 1px dashed var(--control);
   border-bottom: 0;
 }
@@ -299,13 +341,14 @@ button.danger-text {
   display: block;
 }
 
-.step:nth-child(n + 2):last-child .tooltip {
+.step.last .tooltip {
   left: auto;
   right: 0.5rem;
 }
 
-.overview .empty {
+.overview > .empty {
   grid-column: auto;
+  margin-top: 0;
   max-width: 34rem;
   align-self: center;
 }
@@ -567,6 +610,10 @@ fieldset {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .overview > :is(.totals, .empty) {
+    margin-top: 1.5rem;
+  }
+
   .totals {
     justify-content: flex-start;
     text-align: left;
@@ -584,8 +631,8 @@ fieldset {
     font-size: 1.75rem;
   }
 
-  .step-area {
-    height: 7rem;
+  .staircase {
+    height: calc(7rem + var(--labels));
   }
 
   button {

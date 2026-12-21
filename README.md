@@ -27,6 +27,7 @@ Cada push a `main` se publica en Vercel.
 - `src/numbers.ts`: lectura y formato de números en español.
 - `src/productForm.ts`: validación del editor.
 - `src/store.ts`: los datos guardados en IndexedDB, con [TanStack DB](https://tanstack.com/db).
+- `src/staircaseLayout.ts`: el tamaño y la posición de cada bloque del gráfico, que `src/Staircase.tsx` dibuja y anima.
 - El resto son componentes de React.
 
 ## Cómo se calcula
