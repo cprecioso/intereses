@@ -2,7 +2,7 @@
   {
     "kind": "account",
     "id": "monzo-potenciado",
-    "name": "Monzo (Potenciado)",
+    "name": "Monzo Hucha potenciada",
     "rate": {
       "interest": 0.04,
       "periodicity": 1
@@ -177,7 +177,7 @@
   {
     "kind": "account",
     "id": "monzo",
-    "name": "Monzo",
+    "name": "Monzo Hucha",
     "rate": {
       "interest": 0.025,
       "periodicity": 1
@@ -327,7 +327,7 @@
     "id": "b100-save",
     "name": "B100 Save",
     "rate": {
-      "interest": 0.01737,
+      "interest": 0.0296,
       "periodicity": 12
     },
     "paymentPeriodicity": 12,
