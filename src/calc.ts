@@ -45,9 +45,10 @@ export function taeToTin(tae: number, paymentsPerYear: number): number {
   return paymentsPerYear * ((1 + tae) ** (1 / paymentsPerYear) - 1);
 }
 
-export function bothRates(
-  product: Pick<Product, "rateType" | "rate" | "paymentsPerYear">,
-): { tae: number; tin: number } {
+export function bothRates(product: Pick<Product, "rateType" | "rate" | "paymentsPerYear">): {
+  tae: number;
+  tin: number;
+} {
   const { rateType, rate, paymentsPerYear } = product;
   return rateType === "TAE"
     ? { tae: rate, tin: taeToTin(rate, paymentsPerYear) }

@@ -17,15 +17,29 @@ export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Prop
         <tr role="row">
           <th role="columnheader">Activo</th>
           <th role="columnheader">Producto</th>
-          <th role="columnheader" className="number">TAE</th>
-          <th role="columnheader" className="number">TIN</th>
-          <th role="columnheader" className="number">Máximo</th>
-          <th role="columnheader" className="number">Comisión al año</th>
-          <th role="columnheader" className="number">TAE final</th>
+          <th role="columnheader" className="number">
+            TAE
+          </th>
+          <th role="columnheader" className="number">
+            TIN
+          </th>
+          <th role="columnheader" className="number">
+            Máximo
+          </th>
+          <th role="columnheader" className="number">
+            Comisión al año
+          </th>
+          <th role="columnheader" className="number">
+            TAE final
+          </th>
           {showAmounts && (
             <>
-              <th role="columnheader" className="number">Cantidad</th>
-              <th role="columnheader" className="number">Interés neto al año</th>
+              <th role="columnheader" className="number">
+                Cantidad
+              </th>
+              <th role="columnheader" className="number">
+                Interés neto al año
+              </th>
             </>
           )}
           <th role="columnheader">
@@ -44,8 +58,12 @@ export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Prop
             <th role="rowheader" colSpan={7} className="total-label">
               Total
             </th>
-            <td role="cell" className="number amount">{formatEuros(simulation.allocated)}</td>
-            <td role="cell" className="number interest">{formatEuros(simulation.interest)}</td>
+            <td role="cell" className="number amount">
+              {formatEuros(simulation.allocated)}
+            </td>
+            <td role="cell" className="number interest">
+              {formatEuros(simulation.interest)}
+            </td>
             <td role="cell" className="edit" />
           </tr>
         </tfoot>
@@ -77,16 +95,26 @@ function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omi
           </small>
         )}
       </th>
-      <td role="cell" className="number detail" data-label="TAE">{formatPercent(result.tae)}</td>
-      <td role="cell" className="number detail" data-label="TIN">{formatPercent(result.tin)}</td>
+      <td role="cell" className="number detail" data-label="TAE">
+        {formatPercent(result.tae)}
+      </td>
+      <td role="cell" className="number detail" data-label="TIN">
+        {formatPercent(result.tin)}
+      </td>
       <td role="cell" className="number detail" data-label="Máximo">
         {product.max === null ? "Sin límite" : formatEuros(product.max)}
       </td>
-      <td role="cell" className="number detail" data-label="Comisión al año">{formatEuros(result.yearlyFees)}</td>
-      <td role="cell" className="number final" data-label="TAE final">{formatPercent(result.finalRate)}</td>
+      <td role="cell" className="number detail" data-label="Comisión al año">
+        {formatEuros(result.yearlyFees)}
+      </td>
+      <td role="cell" className="number final" data-label="TAE final">
+        {formatPercent(result.finalRate)}
+      </td>
       {showAmounts && (
         <>
-          <td role="cell" className="number amount" data-label="Cantidad">{formatEuros(allocated)}</td>
+          <td role="cell" className="number amount" data-label="Cantidad">
+            {formatEuros(allocated)}
+          </td>
           <td
             role="cell"
             className={interest < 0 ? "number interest negative" : "number interest"}
