@@ -48,7 +48,7 @@ export const emptyAccountForm: AccountForm = {
   min: "",
   max: "",
   fee: { amount: "", periodicity: "12" },
-  taxTiming: "year",
+  taxTiming: "payment",
 };
 
 const formatOptional = (value: number | null) => (value === null ? "" : formatNumber(value));

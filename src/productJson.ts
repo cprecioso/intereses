@@ -42,7 +42,7 @@ export function createProviderExample(): Product {
         name: "Cuenta",
         rate: { interest, periodicity: 1 },
         paymentPeriodicity: 12,
-        taxTiming: "year" as const,
+        taxTiming: "payment" as const,
         min: null,
         max: null,
         fee: null,
