@@ -5,7 +5,7 @@ interface Props {
   simulation: Simulation;
   /** False while there is no total: there are no amounts to show. */
   showAmounts: boolean;
-  onToggle: (id: string) => void;
+  onToggle: (product: Product) => void;
   onEdit: (product: Product) => void;
 }
 
@@ -83,7 +83,7 @@ function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omi
           role="switch"
           aria-label={`Usar ${product.name}`}
           checked={product.active}
-          onChange={() => onToggle(product.id)}
+          onChange={() => onToggle(product)}
         />
       </td>
       <th role="rowheader" scope="row" className="name">

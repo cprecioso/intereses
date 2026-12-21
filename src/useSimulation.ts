@@ -18,7 +18,7 @@ export function useSimulation(
   total: number | null,
   taxRate: number,
 ): { simulation: Simulation; status: "ready" | "slow" | "failed" } {
-  // Text, because saving a change emits the same data again in new objects.
+  // Text, so that the same data in new objects counts as the same input.
   const input = JSON.stringify([products, total, taxRate]);
   const [answer, setAnswer] = useState<{ input: string; split: Split }>();
   const [problem, setProblem] = useState<{ input: string; status: "slow" | "failed" }>();
