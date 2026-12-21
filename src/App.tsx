@@ -4,7 +4,7 @@ import type { AccountValues } from "./accountForm";
 import { getActiveAccounts, type Row } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { JsonDialog } from "./JsonDialog";
-import { formatEuros, parseOptionalEuros, parsePercent } from "./numbers";
+import { formatEuros, parseOptionalEuros } from "./numbers";
 import { applyParameters, getMissing } from "./parameters";
 import { createProviderExample, newId } from "./productJson";
 import { ProviderDialog } from "./ProviderDialog";
@@ -34,7 +34,7 @@ const WARNINGS = {
 const list = new Intl.ListFormat("es-ES");
 
 export function App() {
-  const { products, total, taxRate, excluded, parameters, ...actions } = useStore();
+  const { products, total, excluded, parameters, ...actions } = useStore();
   const warning = useWarning();
 
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -42,7 +42,7 @@ export function App() {
   const opener = useRef("add");
   const focusNext = useRef<string | null>(null);
   const used = applyParameters({ products, parameters, excluded });
-  const { simulation, lastSplit, status } = useSimulation(used.products, total, taxRate, used.excluded);
+  const { simulation, lastSplit, status } = useSimulation(used.products, total, used.excluded);
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
   const canUseAny = getActiveAccounts(used.products, used.excluded).length > 0;
@@ -100,23 +100,13 @@ export function App() {
       <h1>Intereses</h1>
 
       <section className="overview" aria-label="Resumen">
-        <div className="settings">
-          <SettingField
-            label="Dinero total"
-            unit="€"
-            value={total}
-            parse={parseOptionalEuros}
-            onChange={actions.setTotal}
-          />
-          <SettingField
-            label="Impuestos"
-            unit="%"
-            value={taxRate}
-            scale={100}
-            parse={parsePercent}
-            onChange={actions.setTaxRate}
-          />
-        </div>
+        <SettingField
+          label="Dinero total"
+          unit="€"
+          value={total}
+          parse={parseOptionalEuros}
+          onChange={actions.setTotal}
+        />
         {total === null ? (
           <p className="empty">Escribe tu dinero total para ver cómo repartirlo y cuánto ganarías al año.</p>
         ) : (
@@ -270,7 +260,7 @@ export function App() {
           onClose={() => setDialog(null)}
         >
           Se perderán los productos que has añadido y los cambios que has hecho en la lista, y todos quedarán activados.
-          El dinero total, los impuestos y los datos que has escrito en la tabla no cambian.
+          El dinero total y los datos que has escrito en la tabla no cambian.
         </ConfirmDialog>
       )}
     </main>

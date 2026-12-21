@@ -1,6 +1,9 @@
 import { allocate, interestUsing, roundToCents, type Option, type PlanOption } from "./allocate";
 import { getAccounts, hasPlanChoice, type Account, type Amount, type Fee, type Plan, type Product } from "./schemas";
 
+/** What the first 6.000 € of savings income a year pay in Spain (articles 66 and 76 of the Ley del IRPF). */
+export const TAX_RATE = 0.19;
+
 /** What an account or a plan gets. */
 export interface Share {
   allocated: number;
@@ -99,7 +102,7 @@ export function getActiveAccounts(products: Product[], excluded: string[]) {
 }
 
 /** Can take long with many similar fees, so it runs in a worker. */
-export function splitMoney(products: Product[], total: number | null, taxRate: number, excluded: string[]): Split {
+export function splitMoney(products: Product[], total: number | null, excluded: string[]): Split {
   if (total === null) return emptySplit;
   const accounts = getActiveAccounts(products, excluded);
   const plans = products.flatMap((product) => (product.kind === "provider" ? product.plans : []));
@@ -107,7 +110,7 @@ export function splitMoney(products: Product[], total: number | null, taxRate: n
     product.kind === "provider" ? product.plans.map(({ fee }) => ({ provider: product.id, fee: perYear(fee) })) : [],
   );
   const options = accounts.map(({ account, parent }): Option => ({
-    brackets: getBrackets(account, taxRate).filter(({ size }) => size > 0),
+    brackets: getBrackets(account).filter(({ size }) => size > 0),
     min: toNumber(account.min ?? 0),
     fee: perYear(account.fee),
     plan: parent ? plans.indexOf(parent.plan) : null,
@@ -160,7 +163,7 @@ export function splitMoney(products: Product[], total: number | null, taxRate: n
 }
 
 /** Puts a split, which can be from before the last change, next to the current products. */
-export function simulate(products: Product[], taxRate: number, split: Split): Simulation {
+export function simulate(products: Product[], split: Split): Simulation {
   const rows = products.flatMap((product): Row[] => {
     const accounts = getAccounts(product);
     if (accounts.length === 0) return [{ id: product.id, product, brackets: [], yearlyFee: 0, sharedFee: 0 }];
@@ -168,7 +171,7 @@ export function simulate(products: Product[], taxRate: number, split: Split): Si
       const plan = parent?.plan;
       const planFee = perYear(plan?.fee ?? null);
       const isShared = plan !== undefined && plan.accounts.length > 1;
-      const brackets = getBrackets(account, taxRate);
+      const brackets = getBrackets(account);
       const share: Share | undefined = split.shares[account.id];
       return {
         id: hasPlanChoice(product) && !isShared ? product.id : account.id,
@@ -218,7 +221,7 @@ const toNumber = (amount: Amount) => (typeof amount === "number" ? amount : NaN)
 /** Drops floating-point noise, so that equal returns count as a tie. */
 const round = (rate: number) => Math.round(rate * 1e12) / 1e12;
 
-export function getBrackets(account: Account, taxRate: number): BracketRate[] {
+export function getBrackets(account: Account): BracketRate[] {
   const { rate, paymentPeriodicity, taxTiming } = account;
   const max = toNumber(account.max ?? Infinity);
   const brackets = typeof rate.interest === "number" ? [{ from: 0, interest: rate.interest }] : rate.interest;
@@ -228,7 +231,7 @@ export function getBrackets(account: Account, taxRate: number): BracketRate[] {
     return {
       from,
       size: Math.max(0, Math.min(toNumber(brackets[i + 1]?.from ?? Infinity), max) - toNumber(from)),
-      rate: round(taxTiming === "payment" ? toTae(tin * (1 - taxRate), paymentPeriodicity) : tae * (1 - taxRate)),
+      rate: round(taxTiming === "payment" ? toTae(tin * (1 - TAX_RATE), paymentPeriodicity) : tae * (1 - TAX_RATE)),
     };
   });
 }

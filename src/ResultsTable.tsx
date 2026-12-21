@@ -1,6 +1,6 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { getBrackets, getRate, type Row, type Simulation } from "./calc";
+import { getBrackets, getRate, TAX_RATE, type Row, type Simulation } from "./calc";
 import { IconButton } from "./IconButton";
 import { getName } from "./names";
 import { formatEuros, formatLimits, formatNumber, formatPercent, formatPercentRange } from "./numbers";
@@ -38,10 +38,10 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
             <Info label="Cómo se calcula la TAE neta" tooltip="Ver cómo se calcula">
               Es el porcentaje que ganas en un año después de impuestos, contando con que los intereses de cada pago
               también dan intereses. Parte de la TAE o el TIN del producto y resta los impuestos una vez al año o en
-              cada pago, según el producto. Por ejemplo, con impuestos del {formatNumber(state.taxRate * 100)}&nbsp;%
-              una vez al año, una TAE del 4&nbsp;% se queda en el {formatPercent(0.04 * (1 - state.taxRate))}. No
-              descuenta la comisión. Si hay tramos, es la media del dinero que recibe la cuenta o, si no recibe, la de
-              su máximo.
+              cada pago, según el producto. Supone unos impuestos del {formatNumber(TAX_RATE * 100)}&nbsp;%, los de los
+              primeros 6.000&nbsp;€ al año de rentas del ahorro en España; el resto paga más. Por ejemplo, con impuestos
+              una vez al año, una TAE del 4&nbsp;% se queda en el {formatPercent(0.04 * (1 - TAX_RATE))}. No descuenta
+              la comisión. Si hay tramos, es la media del dinero que recibe la cuenta o, si no recibe, la de su máximo.
             </Info>
           </th>
           <th role="columnheader" className="number">
@@ -248,7 +248,7 @@ function PlanField({ saved, plan, name }: { saved: Product; plan: Plan; name: st
 
 /** The plans, to choose one. */
 function Plans({ row, saved, name, ...props }: PartsProps) {
-  const { parameters, taxRate, setParameter } = useStore();
+  const { parameters, setParameter } = useStore();
   const choice = saved.parameters?.find(({ kind }) => kind === "plan");
   const product = fillIn(saved, parameters);
   if (!choice || product.kind === "account") return null;
@@ -264,7 +264,7 @@ function Plans({ row, saved, name, ...props }: PartsProps) {
       key={id}
       {...props}
       label={`${name}, ${plan}`}
-      rate={formatRates(accounts.map((account) => getRate(getBrackets(account, taxRate))))}
+      rate={formatRates(accounts.map((account) => getRate(getBrackets(account))))}
     >
       <label className="radio">
         <input
