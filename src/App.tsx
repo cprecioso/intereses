@@ -12,13 +12,7 @@ import { isInitialList, SETTINGS_ID, type Settings, type Store } from "./store";
 
 type Dialog = { kind: "add" } | { kind: "edit"; product: Product } | { kind: "restore" } | null;
 
-interface Props {
-  store: Store;
-  /** Until the saved data is ready, a change would be lost. */
-  inert: boolean;
-}
-
-export function App({ store, inert }: Props) {
+export function App({ store }: { store: Store }) {
   const { data: products } = useLiveQuery((q) =>
     q.from({ product: store.products }).orderBy(({ product }) => product.position),
   );
@@ -88,7 +82,7 @@ export function App({ store, inert }: Props) {
   }, [dialog]);
 
   return (
-    <main inert={inert}>
+    <main>
       <h1>Intereses</h1>
 
       <section className="overview" aria-label="Resumen">

@@ -16,7 +16,7 @@ mise run dev    # desarrollo, en http://localhost:3000
 mise tasks      # lista el resto de tareas
 ```
 
-En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos, los tests y el build. React Compiler solo se usa para el lint, no en el build.
+En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, los tipos y el build. React Compiler solo se usa para el lint, no en el build.
 
 Cada push a `main` se publica en Vercel.
 

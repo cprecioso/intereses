@@ -33,12 +33,11 @@ const initialSettings: Settings = { id: SETTINGS_ID, total: null, taxRate: 0.19 
  * Opens the saved data, or creates it on the first visit.
  * Rejects, without writing anything, if there is data that can't be read.
  */
-export async function openStore(idbFactory?: IDBFactory) {
+async function openStore(): Promise<Store> {
   const db = await createIndexedDB({
     name: "intereses",
     version: 1,
     stores: ["products", "settings"],
-    idbFactory,
   });
   const products = createCollection(
     indexedDBCollectionOptions<StoredProduct, string>({ db, name: "products", getKey: (product) => product.id }),
@@ -59,11 +58,11 @@ export async function openStore(idbFactory?: IDBFactory) {
     db.close();
     throw new Error("The saved data has an unknown format");
   }
-  return { db, products, settings, restoreProducts };
+  return { products, settings, restoreProducts };
 }
 
 /** The initial data, only in memory. */
-export function createInitialStore(): Store {
+function createInitialStore(): Store {
   const products = createCollection(
     localOnlyCollectionOptions<StoredProduct, string>({
       getKey: (product) => product.id,
@@ -97,7 +96,7 @@ async function loadStore(): Promise<Store> {
   }
 }
 
-export function withPositions(products: Product[]): StoredProduct[] {
+function withPositions(products: Product[]): StoredProduct[] {
   return products.map((product, position) => ({ ...product, position }));
 }
 
