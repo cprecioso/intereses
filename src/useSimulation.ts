@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { emptySplit, simulate, type Product, type Simulation, type Split, type splitMoney } from "./calc";
-// Vite: `?worker` imports the file as a Web Worker, and `&inline` puts its code in the main
-// JavaScript file. As a separate file, a new deployment would delete it while the page is open.
-import SplitWorker from "./split.worker?worker&inline";
+import SplitWorker from "./split.worker?worker";
 
 type SplitInput = Parameters<typeof splitMoney>;
 
