@@ -1,0 +1,39 @@
+# Intereses
+
+Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, los ordena y reparte tu dinero entre ellos, de mejor a peor.
+
+Todo ocurre en el navegador: los datos se guardan en él, con IndexedDB, y la aplicación no los envía a ningún sitio.
+
+## Uso
+
+Necesita Node 22.12 o posterior.
+
+```sh
+npm install
+npm run dev      # desarrollo, en http://localhost:5173
+npm test         # tests
+npm run build    # comprueba los tipos y genera dist/
+npm run preview  # sirve dist/
+```
+
+## Código
+
+- `src/calc.ts`: el cálculo, en funciones puras.
+- `src/initialProducts.ts`: la lista inicial de productos.
+- `src/numbers.ts`: lectura y formato de números en español.
+- `src/productForm.ts`: validación del editor.
+- `src/store.ts`: los datos guardados en IndexedDB, con [TanStack DB](https://tanstack.com/db).
+- El resto son componentes de React.
+
+## Cómo se calcula
+
+- **TAE final**: rentabilidad neta de un producto si recibe todo el dinero que admite (el total o su máximo, lo que sea menor). Decide el orden; los empates siguen el orden de la lista. Si no has escrito el total, supone que llenas cada producto hasta su máximo.
+- **Impuestos**: el mismo tipo para todos. En cada producto se pagan una vez al año o en cada pago de intereses, antes de capitalizar.
+- **Interés neto**: se calcula con el dinero que recibe de verdad cada producto y la comisión entera. Un producto sin dinero no cuesta nada.
+
+## Datos guardados
+
+- Se guardan los productos, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
+- Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
+- Si había datos de la primera versión, que usaba `localStorage`, se importan una vez.
+- Si los datos no se pueden leer, la aplicación avisa y no los toca. Si un cambio no se puede guardar, avisa y lo deshace.
