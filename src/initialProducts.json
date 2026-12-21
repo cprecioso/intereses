@@ -339,7 +339,7 @@
   {
     "kind": "account",
     "id": "indexa",
-    "name": "Indexa",
+    "name": "Indexa Cuenta remunerada",
     "rate": {
       "interest": 0.015,
       "periodicity": 4
