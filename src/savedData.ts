@@ -1,4 +1,3 @@
-import useLocalStorageState from "use-local-storage-state";
 import * as z from "zod/mini";
 import { initialProducts } from "./initialProducts";
 import { dataSchema, type Data, type Product } from "./schemas";
@@ -16,27 +15,20 @@ const migrations: ((data: SavedData) => SavedData)[] = [
   (data) => data,
 ];
 
-const currentVersion = migrations.length + 1;
+export const currentVersion = migrations.length + 1;
 
 const versionedSchema = z.looseObject({
   version: z._default(z.int().check(z.gte(1), z.lte(currentVersion)), 1),
 });
 
-const serializer = {
-  stringify: (data: unknown) => JSON.stringify({ version: currentVersion, ...(data as Data) }),
-  /** null = the data is invalid, or from a newer version. */
-  parse(text: string): Data | null {
-    try {
-      const { version, ...data } = versionedSchema.parse(JSON.parse(text));
-      return dataSchema.parse(migrations.slice(version - 1).reduce<SavedData>((old, migrate) => migrate(old), data));
-    } catch {
-      return null;
-    }
-  },
-};
-
-export function useSavedData() {
-  return useLocalStorageState<Data | null>("intereses", { defaultValue: initialData, serializer });
+/** null = the data is invalid, or from a newer version. */
+export function parseSavedData(text: string): Data | null {
+  try {
+    const { version, ...data } = versionedSchema.parse(JSON.parse(text));
+    return dataSchema.parse(migrations.slice(version - 1).reduce<SavedData>((old, migrate) => migrate(old), data));
+  } catch {
+    return null;
+  }
 }
 
 export function isInitialList(products: Product[]): boolean {

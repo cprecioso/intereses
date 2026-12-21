@@ -1,17 +1,17 @@
 import type { Result, Simulation } from "./calc";
 import { formatEuros, formatPercent } from "./numbers";
 import type { Product } from "./schemas";
+import { useStore } from "./store";
 
 interface Props {
   simulation: Simulation;
   /** False while there is no total: there are no amounts to show. */
   showAmounts: boolean;
-  onToggle: (product: Product) => void;
   onEdit: (product: Product) => void;
 }
 
 // The explicit roles keep the table's semantics on phones, where CSS turns the rows into grids.
-export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Props) {
+export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
   return (
     <table role="table" aria-labelledby="products-title">
       <thead role="rowgroup">
@@ -50,7 +50,7 @@ export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Prop
       </thead>
       <tbody role="rowgroup">
         {simulation.results.map((result) => (
-          <Row key={result.product.id} result={result} showAmounts={showAmounts} onToggle={onToggle} onEdit={onEdit} />
+          <Row key={result.product.id} result={result} showAmounts={showAmounts} onEdit={onEdit} />
         ))}
       </tbody>
       {showAmounts && (
@@ -73,8 +73,9 @@ export function ResultsTable({ simulation, showAmounts, onToggle, onEdit }: Prop
   );
 }
 
-function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omit<Props, "simulation">) {
+function Row({ result, showAmounts, onEdit }: { result: Result } & Omit<Props, "simulation">) {
   const { product, allocated, interest } = result;
+  const updateProduct = useStore((state) => state.updateProduct);
   const paysFeeOnLess = result.partlyFilled && result.yearlyFees > 0;
   return (
     <tr role="row" className={allocated > 0 ? "funded" : product.active ? undefined : "off"}>
@@ -84,7 +85,7 @@ function Row({ result, showAmounts, onToggle, onEdit }: { result: Result } & Omi
           role="switch"
           aria-label={`Usar ${product.name}`}
           checked={product.active}
-          onChange={() => onToggle(product)}
+          onChange={() => updateProduct(product.id, { active: !product.active })}
         />
       </td>
       <th role="rowheader" scope="row" className="name">
