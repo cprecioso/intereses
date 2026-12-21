@@ -1,6 +1,6 @@
 # Intereses
 
-**[Abrir la aplicación](https://intereses-zeta.vercel.app)**
+**[Abrir la aplicación](https://intereses.precioso.tech)**
 
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, y reparte tu dinero entre ellos de la forma que da más interés.
 

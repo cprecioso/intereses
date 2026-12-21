@@ -16,6 +16,7 @@ export function Document({ stylesheets = [] }: Props) {
           name="description"
           content="Calcula cómo repartir tu dinero entre cuentas remuneradas y depósitos para ganar lo máximo en un año, después de impuestos y comisiones."
         />
+        <link rel="canonical" href="https://intereses.precioso.tech/" />
         <link rel="icon" href={icon} />
         <title>Intereses</title>
         {stylesheets.map((attributes) => (
