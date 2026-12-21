@@ -1,9 +1,11 @@
 import { Suspense, use } from "react";
 import { browser } from "react-dom";
 import { App } from "./App";
-import { initialStore, savedStore } from "./store";
+import { initialStore, savedStore, type Store } from "./store";
 
 export function Page() {
+  // Outside the boundary, so the browser waits with the server's HTML instead of rendering the fallback.
+  const store = use(savedStore);
   return (
     <Suspense
       fallback={
@@ -13,12 +15,12 @@ export function Page() {
         </div>
       }
     >
-      <SavedApp />
+      <SavedApp store={store} />
     </Suspense>
   );
 }
 
-function SavedApp() {
+function SavedApp({ store }: { store: Store }) {
   use(browser("The saved data is in IndexedDB"));
-  return <App store={use(savedStore)} />;
+  return <App store={store} />;
 }

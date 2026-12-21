@@ -82,7 +82,7 @@ function createInitialStore(): Store {
   };
 }
 
-/** What the server renders, and the browser until the saved data is ready. */
+/** What the server renders, and what the browser uses if the saved data can't be read. */
 export const initialStore = createInitialStore();
 export const savedStore = loadStore();
 
