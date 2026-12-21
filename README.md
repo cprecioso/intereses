@@ -12,7 +12,7 @@ Con [mise](https://mise.jdx.dev), que instala Node, pnpm y las dependencias, y e
 
 ```sh
 mise trust
-mise run dev    # desarrollo, en http://localhost:5173
+mise run dev    # desarrollo, en http://localhost:3000
 mise tasks      # lista el resto de tareas
 ```
 
@@ -31,5 +31,4 @@ Cada push a `main` se publica en Vercel.
 
 - Se guardan los productos, el dinero total y los impuestos. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
-- Si había datos de la primera versión, que usaba `localStorage`, se importan una vez.
-- Si los datos no se pueden leer, la aplicación avisa y no los toca. Si un cambio no se puede guardar, avisa y lo deshace.
+- Si los datos no se pueden leer, la aplicación avisa, no los toca y funciona con la lista inicial, sin guardar los cambios. Si un cambio no se puede guardar, avisa y lo deshace.

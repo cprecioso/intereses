@@ -1,4 +1,10 @@
-import { createCollection, createIndexedDB, indexedDBCollectionOptions } from "@tanstack/react-db";
+import {
+  createCollection,
+  createIndexedDB,
+  indexedDBCollectionOptions,
+  localOnlyCollectionOptions,
+  type Collection,
+} from "@tanstack/react-db";
 import type { Product } from "./calc";
 import { initialProducts } from "./initialProducts";
 
@@ -12,27 +18,26 @@ export interface Settings {
   taxRate: number;
 }
 
-export type Store = Awaited<ReturnType<typeof openStore>>;
+export interface Store {
+  products: Collection<StoredProduct, string>;
+  settings: Collection<Settings, string>;
+  restoreProducts: () => Promise<unknown>;
+  /** The saved data couldn't be read, so the changes aren't saved. */
+  failed?: boolean;
+}
 
 export const SETTINGS_ID = "settings";
-/** Where the first version of the app kept everything. */
-export const LEGACY_KEY = "intereses:v1";
-
-interface Options {
-  idbFactory?: IDBFactory;
-  legacyStorage?: Pick<Storage, "getItem" | "removeItem">;
-}
+const initialSettings: Settings = { id: SETTINGS_ID, total: null, taxRate: 0.19 };
 
 /**
  * Opens the saved data, or creates it on the first visit.
  * Rejects, without writing anything, if there is data that can't be read.
  */
-export async function openStore({ idbFactory, legacyStorage }: Options = {}) {
+async function openStore(): Promise<Store> {
   const db = await createIndexedDB({
     name: "intereses",
     version: 1,
     stores: ["products", "settings"],
-    idbFactory,
   });
   const products = createCollection(
     indexedDBCollectionOptions<StoredProduct, string>({ db, name: "products", getKey: (product) => product.id }),
@@ -41,25 +46,57 @@ export async function openStore({ idbFactory, legacyStorage }: Options = {}) {
     indexedDBCollectionOptions<Settings, string>({ db, name: "settings", getKey: (row) => row.id }),
   );
   await Promise.all([products.preload(), settings.preload()]);
+  const restoreProducts = () => products.utils.importData(withPositions(initialProducts));
 
   // The settings are written last, so without them the first visit didn't finish.
   if (!settings.has(SETTINGS_ID)) {
-    const legacy = readLegacy(legacyStorage);
-    await products.utils.importData(withPositions(legacy?.products ?? initialProducts));
-    await settings
-      .insert({ id: SETTINGS_ID, total: legacy?.total ?? null, taxRate: legacy?.taxRate ?? 0.19 })
-      .when("settled");
-    if (legacy) legacyStorage?.removeItem(LEGACY_KEY);
+    await restoreProducts();
+    await settings.insert(initialSettings).when("settled");
   }
 
   if (!isSettings(settings.get(SETTINGS_ID)) || !products.toArray.every(isStoredProduct)) {
     db.close();
     throw new Error("The saved data has an unknown format");
   }
-  return { db, products, settings };
+  return { products, settings, restoreProducts };
 }
 
-export function withPositions(products: Product[]): StoredProduct[] {
+/** The initial data, only in memory. */
+function createInitialStore(): Store {
+  const products = createCollection(
+    localOnlyCollectionOptions<StoredProduct, string>({
+      getKey: (product) => product.id,
+      initialData: withPositions(initialProducts),
+    }),
+  );
+  const settings = createCollection(
+    localOnlyCollectionOptions<Settings, string>({ getKey: (row) => row.id, initialData: [initialSettings] }),
+  );
+  return {
+    products,
+    settings,
+    async restoreProducts() {
+      if (products.size > 0) await products.delete([...products.keys()]).when("settled");
+      await products.insert(withPositions(initialProducts)).when("settled");
+    },
+  };
+}
+
+/** What the server renders, and what the browser uses if the saved data can't be read. */
+export const initialStore = createInitialStore();
+export const savedStore = loadStore();
+
+async function loadStore(): Promise<Store> {
+  if (import.meta.env.SSR) return initialStore;
+  try {
+    return await openStore();
+  } catch (error) {
+    console.error(error);
+    return { ...initialStore, failed: true };
+  }
+}
+
+function withPositions(products: Product[]): StoredProduct[] {
   return products.map((product, position) => ({ ...product, position }));
 }
 
@@ -70,19 +107,6 @@ export function isInitialList(products: Product[]): boolean {
       Object.entries(initial).every(([key, value]) => products[index][key as keyof Product] === value),
     )
   );
-}
-
-function readLegacy(storage: Options["legacyStorage"]) {
-  try {
-    const data: unknown = JSON.parse(storage?.getItem(LEGACY_KEY) ?? "null");
-    if (!isRecord(data)) return undefined;
-    const { products } = data;
-    return Array.isArray(products) && products.every(isProduct) && isSettings(data)
-      ? { total: data.total, taxRate: data.taxRate, products }
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function isSettings(data: unknown): data is Pick<Settings, "total" | "taxRate"> {
