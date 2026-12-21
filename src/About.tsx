@@ -1,0 +1,64 @@
+import { TAX_RATE } from "./calc";
+import { formatNumber } from "./numbers";
+
+export function About() {
+  return (
+    <section id="como-funciona" className="about" aria-labelledby="about-title">
+      <h2 id="about-title">Cómo funciona</h2>
+      <div>
+        <h3>De dónde salen los datos</h3>
+        <p>
+          La lista de productos está hecha a mano y no se actualiza sola. Puede estar anticuada: comprueba los intereses
+          con cada banco.
+        </p>
+        <p>
+          Puedes editar, añadir o desactivar productos, y restaurar la lista inicial. Algunos datos dependen de ti y
+          empiezan en blanco.
+        </p>
+        <p>Tu lista se guarda con tu primer cambio. Si la inicial cambia después, restáurala para verlo.</p>
+      </div>
+      <div>
+        <h3>Qué calcula</h3>
+        <p>El reparto que más gana entre los productos activados, según:</p>
+        <ul>
+          <li>TAE neta: el porcentaje que ganas en un año, después de impuestos y antes de comisiones.</li>
+          <li>Comisiones: la de un plan se paga una vez, y solo si recibe dinero.</li>
+          <li>Planes: uno por proveedor como mucho.</li>
+          <li>Mínimos y máximos: cada cuenta recibe una cantidad entre los dos, o nada.</li>
+          <li>Tramos: partes del dinero con distinto interés, que se llenan en orden.</li>
+        </ul>
+        <p>
+          Por eso no siempre conviene el interés más alto: quizá no compense su comisión, su mínimo o llenar antes
+          tramos peores.
+        </p>
+      </div>
+      <div>
+        <h3>Qué da por hecho</h3>
+        <ul>
+          <li>
+            Pagas un {formatNumber(TAX_RATE * 100)}&nbsp;% de impuestos. Si ganas más de 6.000&nbsp;€ al año con tus
+            ahorros, pagas más.
+          </li>
+          <li>Los intereses no cambian en todo el año.</li>
+          <li>Pones todo el dinero el primer día y no lo sacas.</li>
+          <li>Cuando acaba un depósito, lo renuevas al mismo interés.</li>
+          <li>Los intereses dan más intereses, aunque pasen del máximo.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Qué no tiene en cuenta</h3>
+        <ul>
+          <li>Que un depósito bloquea tu dinero.</li>
+          <li>Otras condiciones de cada banco.</li>
+          <li>Que el fondo de garantía cubre 100.000&nbsp;€ por banco.</li>
+        </ul>
+        <p>Es una calculadora, no asesoramiento financiero.</p>
+        <h3>Privacidad</h3>
+        <p>
+          Lo que escribes se guarda solo en este navegador y no se envía a nadie. Si borras los datos del sitio, lo
+          pierdes.
+        </p>
+      </div>
+    </section>
+  );
+}
