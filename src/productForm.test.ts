@@ -4,7 +4,7 @@ import { emptyForm, parseForm, toForm } from "./productForm";
 
 test("editing without changes keeps every product as it was", () => {
   for (const product of initialProducts) {
-    const { id, active, rate, ...rest } = product;
+    const { id: _id, active: _active, rate, ...rest } = product;
     const parsed = parseForm(toForm(product));
     expect(parsed).toMatchObject({ values: rest });
     expect("values" in parsed && parsed.values.rate).toBeCloseTo(rate, 14);

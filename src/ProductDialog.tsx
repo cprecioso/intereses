@@ -143,7 +143,9 @@ function otherRate(form: ProductForm): string | undefined {
   const paymentsPerYear = parsePaymentsPerYear(form.paymentsPerYear).value;
   if (rate === undefined || paymentsPerYear === undefined) return undefined;
   const { tae, tin } = bothRates({ rateType: form.rateType, rate, paymentsPerYear });
-  return form.rateType === "TAE" ? `Equivale a un TIN del ${formatPercent(tin)}` : `Equivale a una TAE del ${formatPercent(tae)}`;
+  return form.rateType === "TAE"
+    ? `Equivale a un TIN del ${formatPercent(tin)}`
+    : `Equivale a una TAE del ${formatPercent(tae)}`;
 }
 
 interface FieldProps {

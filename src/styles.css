@@ -634,16 +634,39 @@ fieldset {
       "fee fee edit";
   }
 
-  .name { grid-area: name; }
-  .toggle { grid-area: toggle; justify-self: end; }
-  .final { grid-area: final; }
-  .amount { grid-area: amount; }
-  .interest { grid-area: interest; }
-  .edit { grid-area: edit; justify-self: end; align-self: end; }
-  .detail:nth-child(3) { grid-area: tae; }
-  .detail:nth-child(4) { grid-area: tin; }
-  .detail:nth-child(5) { grid-area: max; }
-  .detail:nth-child(6) { grid-area: fee; }
+  .name {
+    grid-area: name;
+  }
+  .toggle {
+    grid-area: toggle;
+    justify-self: end;
+  }
+  .final {
+    grid-area: final;
+  }
+  .amount {
+    grid-area: amount;
+  }
+  .interest {
+    grid-area: interest;
+  }
+  .edit {
+    grid-area: edit;
+    justify-self: end;
+    align-self: end;
+  }
+  .detail:nth-child(3) {
+    grid-area: tae;
+  }
+  .detail:nth-child(4) {
+    grid-area: tin;
+  }
+  .detail:nth-child(5) {
+    grid-area: max;
+  }
+  .detail:nth-child(6) {
+    grid-area: fee;
+  }
 
   tbody td[data-label]::before {
     content: attr(data-label);
@@ -657,8 +680,12 @@ fieldset {
     grid-template-areas: "total amount interest";
   }
 
-  .total-label { grid-area: total; }
-  tfoot .edit { display: none; }
+  .total-label {
+    grid-area: total;
+  }
+  tfoot .edit {
+    display: none;
+  }
 
   .detail {
     font-size: 0.875rem;

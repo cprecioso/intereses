@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      # Only for the pnpm cache: Node comes from mise.
+      - uses: actions/setup-node@v7
+        with:
+          cache: pnpm
+      - run: "mise run --continue-on-error check ::: test ::: build"
