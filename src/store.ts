@@ -59,6 +59,22 @@ export async function openStore({ idbFactory, legacyStorage }: Options = {}) {
   return { db, products, settings };
 }
 
+let loading: Promise<Store> | undefined;
+
+/** Opens the data of this browser, once: React runs effects twice in development. */
+export function loadStore(): Promise<Store> {
+  return (loading ??= openStore({ legacyStorage: getLocalStorage() }));
+}
+
+/** Just reading `localStorage` throws if the browser blocks it. */
+function getLocalStorage(): Storage | undefined {
+  try {
+    return localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function withPositions(products: Product[]): StoredProduct[] {
   return products.map((product, position) => ({ ...product, position }));
 }

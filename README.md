@@ -13,10 +13,10 @@ Con [mise](https://mise.jdx.dev), que instala Node y pnpm y ejecuta los scripts 
 ```sh
 mise trust && mise install
 mise deps          # instala las dependencias
-mise run dev       # desarrollo, en http://localhost:5173
+mise run dev       # desarrollo, en http://localhost:3000
 mise run test      # tests
-mise run build     # comprueba los tipos y genera dist/
-mise run preview   # sirve dist/
+mise run build     # comprueba los tipos y genera .output/public/
+mise run preview   # sirve el build
 mise run lint      # oxlint, con las reglas de React y de React Compiler
 mise run format    # da formato con Prettier
 mise run check     # lint y formato, sin cambiar nada
@@ -28,8 +28,16 @@ En cada pull request y en `main`, GitHub Actions comprueba el lint, el formato, 
 
 Cada push a `main` se publica en Vercel.
 
+## Página
+
+No hay `index.html`: la página entera es un componente de React, `src/Document.tsx`. El build la genera una sola vez con [Nitro](https://nitro.build), así que lo que se publica son archivos estáticos, sin servidor. Con `mise run dev`, Nitro la genera en cada petición.
+
+Los datos solo están en el navegador, así que el HTML lleva la página sin ellos y sin ninguna cifra (`src/Loading.tsx`). Al abrirla, React la hidrata, lee los datos guardados y muestra la aplicación.
+
 ## Código
 
+- `src/entry-server.tsx` y `src/entry-client.tsx`: generan el HTML y lo hidratan.
+- `src/Page.tsx`: carga los datos guardados y elige qué mostrar.
 - `src/calc.ts`: el cálculo, en funciones puras.
 - `src/initialProducts.ts`: la lista inicial de productos.
 - `src/numbers.ts`: lectura y formato de números en español.
