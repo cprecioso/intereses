@@ -108,7 +108,7 @@ function defineSteps(steps: Step[], total: number) {
   const labelHeight = ({ rate }: Step) => Math.max(0, rate ?? 0);
 
   const chart = defineChart(({ width }) => {
-    const label = (step: Step, content: string) => fit(content, (step.amount / total) * (width - 60));
+    const labels = placeLabels(steps, (width - 60) / total, (step) => (labelHeight(step) / (best - worst)) * 160);
     return {
       marks: [
         rect(steps, {
@@ -120,27 +120,27 @@ function defineSteps(steps: Step[], total: number) {
           color: ({ rate }) => (rate === null ? "idle" : rate < 0 ? "loss" : "gain"),
         }),
         decorative(
-          text(steps, {
+          text(labels, {
             x: "start",
             y: labelHeight,
             key: "id",
-            text: (step) => label(step, step.name),
+            text: "label",
             anchor: "start",
-            dx: 2,
-            dy: -26,
+            dx: ({ isOneLine }) => (isOneLine ? 48 : 2),
+            dy: ({ isOneLine, lift }) => (isOneLine ? -10 : -26) - lift,
             fontSize: 13,
             fontWeight: 600,
           }),
         ),
         decorative(
-          text(steps, {
+          text(labels, {
             x: "start",
             y: labelHeight,
             key: "id",
-            text: (step) => label(step, step.rate === null ? wholeEuros.format(step.amount) : formatPercent(step.rate)),
+            text: ({ rate, amount }) => (rate === null ? wholeEuros.format(amount) : formatPercent(rate)),
             anchor: "start",
             dx: 2,
-            dy: -10,
+            dy: ({ lift }) => -10 - lift,
             fontSize: 13,
           }),
         ),
@@ -174,9 +174,30 @@ function defineSteps(steps: Step[], total: number) {
   });
 }
 
-/** The library doesn't shorten labels. This is roughly what fits. */
-function fit(label: string, width: number): string | null {
-  const length = Math.floor((width - 4) / 7.5);
-  if (label.length <= length) return label;
-  return length < 6 ? null : `${label.slice(0, length - 1).trimEnd()}…`;
+/**
+ * A label can go over the lower steps to its right. If another label is in the way too soon,
+ * it takes one line, with the rate first, above the ones it would cross.
+ */
+function placeLabels(steps: Step[], scale: number, getHeight: (step: Step) => number) {
+  const right = steps[steps.length - 1]?.end * scale;
+  return steps.reduceRight<(Step & { label: string; isOneLine: boolean; lift: number; x: number; top: number })[]>(
+    (placed, step) => {
+      const x = step.start * scale;
+      const height = getHeight(step);
+      const getRoom = (bottom: number) => (placed.find(({ top }) => top > bottom)?.x ?? Infinity) - x;
+      const isOneLine = getRoom(height) < 50;
+      const crossed = placed.filter((other) => isOneLine && other.x - x < 100);
+      const bottom = Math.max(height, ...crossed.map(({ top }) => top));
+      const room = Math.min(getRoom(bottom), right - x) - (isOneLine ? 46 : 0);
+      const label = fit(step.name, room);
+      return [{ ...step, label, isOneLine, lift: bottom - height, x, top: bottom + (isOneLine ? 16 : 32) }, ...placed];
+    },
+    [],
+  );
+}
+
+/** The library doesn't shorten labels. This is roughly what fits, with a minimum. */
+function fit(label: string, width: number): string {
+  const length = Math.max(6, Math.floor((width - 4) / 7.5));
+  return label.length <= length ? label : `${label.slice(0, length - 1).trimEnd()}…`;
 }
