@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { NumberInput } from "./NumberInput";
 import { formatNumber, type Parsed } from "./numbers";
 
 interface Props<T extends number | null> {
@@ -32,18 +33,15 @@ export function SettingField<T extends number | null>({ label, unit, value, pars
     <div className="setting">
       <label htmlFor={id}>{label}</label>
       <div className="setting-input">
-        <input
+        <NumberInput
           id={id}
           ref={input}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
           value={text}
           aria-invalid={error !== undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(event) => {
-            setText(event.target.value);
-            const parsed = parse(event.target.value);
+          onChange={(text) => {
+            setText(text);
+            const parsed = parse(text);
             if (parsed.value !== undefined) onChange(parsed.value);
             if (parsed.value !== undefined || error === undefined) setShowError(false);
           }}
