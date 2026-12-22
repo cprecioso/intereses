@@ -104,7 +104,7 @@ const planAccountSchema = z
 
 const accountSchema = z.safeExtend(planAccountSchema, { parameters: z.optional(z.array(amountParameterSchema)) });
 
-const planSchema = z.strictObject({
+export const planSchema = z.strictObject({
   id,
   name: text,
   fee: z.nullable(feeSchema).check(z.describe("Se paga una sola vez si alguna de las cuentas tiene dinero")),

@@ -18,13 +18,13 @@ export function parseProductJson(text: string, otherProducts: Product[]): Parsed
     return { errors: [`No es un JSON válido: revisa las comas, las comillas y las llaves.${place}`] };
   }
   const result = productSchema.safeParse(data, { reportInput: true });
-  if (!result.success) return { errors: result.error.issues.map(describe) };
+  if (!result.success) return { errors: result.error.issues.map(describeIssue) };
   const repeated = findRepeatedId([...otherProducts, result.data]);
   if (repeated !== undefined) return { errors: [`El id "${repeated}" está repetido: cada uno tiene que ser distinto`] };
   return { product: result.data };
 }
 
-function describe({ path, message, input }: z.core.$ZodIssue): string {
+export function describeIssue({ path, message, input }: z.core.$ZodIssue): string {
   const text = input === undefined ? "Falta este campo" : message;
   return path.length === 0 ? text : `${z.core.toDotPath(path)}: ${text}`;
 }
