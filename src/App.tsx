@@ -15,12 +15,13 @@ import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { initialListId, useStore, useWarning } from "./store";
 import { isUngrouped } from "./toVersion5";
 import { useSimulation } from "./useSimulation";
+import { registerTools } from "./webmcp";
 
 type Dialog =
   | { kind: "account"; account?: Account; parent?: { provider: Provider; plan: Plan } }
   | { kind: "provider"; provider: Provider }
-  /** Without `id`, it's a new product. */
-  | { kind: "json"; id?: string; product: Product }
+  /** Without `id`, it's a new product. `onDone` gets what was saved, if anything. */
+  | { kind: "json"; id?: string; product: Product; onDone?: (saved?: Product) => void }
   | { kind: "restore" }
   | null;
 
@@ -101,6 +102,22 @@ export function App() {
     (document.getElementById(focusNext.current) ?? document.getElementById("add"))?.focus();
     focusNext.current = null;
   }, [dialog]);
+
+  // However it closes. After a save, this does nothing.
+  useEffect(() => () => (dialog?.kind === "json" ? dialog.onDone?.() : undefined), [dialog]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void registerTools(
+      (product, id) =>
+        new Promise((onDone) => {
+          opener.current = "add";
+          setDialog({ kind: "json", id, product, onDone });
+        }),
+      controller.signal,
+    );
+    return () => controller.abort();
+  }, []);
 
   return (
     <div className={waiting ? "waiting" : undefined}>
@@ -260,10 +277,17 @@ export function App() {
       )}
       {dialog?.kind === "json" && (
         <JsonDialog
-          title={dialog.id === undefined ? "Añadir producto" : `Editar ${dialog.product.name}`}
+          title={
+            dialog.id === undefined
+              ? "Añadir producto"
+              : `Editar ${(products.find(({ id }) => id === dialog.id) ?? dialog.product).name}`
+          }
           product={dialog.product}
           otherProducts={products.filter(({ id }) => id !== dialog.id)}
-          onSave={(product) => saveProduct(product, dialog.id)}
+          onSave={(product) => {
+            saveProduct(product, dialog.id);
+            dialog.onDone?.(product);
+          }}
           onClose={() => closeAndFocus(opener.current)}
         />
       )}

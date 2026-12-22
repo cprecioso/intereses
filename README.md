@@ -4,7 +4,7 @@
 
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, y reparte tu dinero entre ellos de la forma que da más interés.
 
-Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio. Solo si sugieres un producto tuyo para la lista inicial, su definición va en el enlace que abre el issue en GitHub.
+Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio. Solo si sugieres un producto tuyo para la lista inicial, su definición va en el enlace que abre el issue en GitHub. Si usas en la página un asistente de IA compatible con WebMCP, lo que consulta les llega a él y a su proveedor.
 
 ## Uso
 
@@ -32,6 +32,10 @@ Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada p
 - Lo que depende de cada persona es un parámetro del producto (`parameters`), y se rellena en la tabla. Puede ser una cantidad (`"kind": "amount"`), que se usa con `{ "parameter": "id" }` en lugar del número de un mínimo, un máximo o el inicio de un tramo, o el plan de un proveedor (`"kind": "plan"`), que entonces lo eliges tú y no la aplicación. No tienen valor por defecto: mientras falta uno, las cuentas que lo necesitan no reciben dinero.
 
 Los formularios cambian los valores. Para cambiar la estructura (añadir o quitar planes, cuentas de un plan, tramos o parámetros), se edita el JSON del producto desde su formulario. Ahí también puedes copiar su JSON Schema, para un editor o un asistente de IA.
+
+## Asistentes de IA
+
+En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), que aún es un borrador, el asistente puede consultar los productos y el reparto, cambiar el dinero total, activar o desactivar productos, y proponer productos y planes, que solo se guardan si pulsas Guardar. Las herramientas están en [`src/tools.ts`](src/tools.ts).
 
 ## Cómo se calcula
 

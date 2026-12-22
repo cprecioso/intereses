@@ -67,6 +67,11 @@ export function About() {
           Lo que escribes se guarda solo en este navegador y no se envía a nadie, salvo los productos que sugieras en
           GitHub. Si borras los datos del sitio, lo pierdes.
         </p>
+        <p>
+          Si tu navegador tiene un asistente de IA compatible con WebMCP, puede consultar tus productos y tu reparto,
+          cambiar el dinero total, activar o desactivar productos y proponerte cambios en ellos. Lo que consulta les
+          llega al asistente y a la empresa que lo ofrece.
+        </p>
       </div>
     </section>
   );
