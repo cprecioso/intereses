@@ -65,7 +65,11 @@ export function About() {
         <h3>Privacidad</h3>
         <p>
           Lo que escribes se guarda solo en este navegador y no se envía a nadie, salvo los productos que sugieras en
-          GitHub. Si borras los datos del sitio, lo pierdes.
+          GitHub. Si borras los datos del sitio, lo pierdes. El código es abierto y{" "}
+          <a href="https://github.com/cprecioso/intereses" target="_blank" rel="noopener noreferrer">
+            está en GitHub
+          </a>
+          .
         </p>
         <p>
           Si tu navegador tiene un asistente de IA compatible con WebMCP, puede consultar tus productos y tu reparto,
