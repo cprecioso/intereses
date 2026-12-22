@@ -31,7 +31,7 @@ export function SuggestProduct({ productId }: { productId: string }) {
           if (isTooLong) navigator.clipboard.writeText(json).catch(() => setCopyFailed(true));
         }}
       >
-        Sugerir {product.name} para la lista inicial
+        Sugerir {product.name} para la lista de la app
       </a>
       <p id={`${id}-help`}>
         Abre un issue público en GitHub con los datos guardados de este producto y ninguno más. Necesitas una cuenta de
@@ -57,6 +57,6 @@ export function SuggestProduct({ productId }: { productId: string }) {
 
 function getIssueUrl(name: string, json: string): string {
   const body = `Producto: \`${name}\`\n\n${json}\n\nEnlace a la página del banco con las condiciones: `;
-  const query = new URLSearchParams({ title: `Añadir ${name} a la lista inicial`, body });
+  const query = new URLSearchParams({ title: `Añadir ${name} a la lista de la app`, body });
   return `https://github.com/cprecioso/intereses/issues/new?${query}`;
 }

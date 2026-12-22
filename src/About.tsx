@@ -18,10 +18,10 @@ export function About() {
           con cada banco.
         </p>
         <p>
-          Puedes editar, añadir o desactivar productos. Algunos datos dependen de ti y empiezan en blanco. Restaurar la
-          lista inicial no cambia esos datos ni lo que has desactivado.
+          Puedes editar, añadir o desactivar productos. Algunos datos dependen de ti y empiezan en blanco. Usar la lista
+          de la app reemplaza la tuya, pero no cambia esos datos ni lo que has desactivado.
         </p>
-        <p>Tu lista se guarda con tu primer cambio. Si la inicial cambia después, un aviso te deja restaurarla.</p>
+        <p>Tu lista se guarda con tu primer cambio. Si la de la app cambia después, un aviso te deja usarla.</p>
       </div>
       <div>
         <h3>Qué calcula</h3>
