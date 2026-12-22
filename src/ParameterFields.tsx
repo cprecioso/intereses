@@ -1,5 +1,6 @@
+import { getAccounts } from "./accounts";
 import { getMissing, parseParameter } from "./parameters";
-import { getAccounts, type Product } from "./schemas";
+import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
 import { useStore } from "./store";
 

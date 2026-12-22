@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { getAccounts, hasPlanChoice } from "./accounts";
 import { AnimatedTable } from "./AnimatedTable";
 import { getBrackets, getRate, TAX_RATE, type Row, type Simulation } from "./calc";
 import { IconButton } from "./IconButton";
@@ -7,7 +8,7 @@ import { getName } from "./names";
 import { formatEuros, formatLimits, formatNumber, formatPercent, formatPercentRange } from "./numbers";
 import { AmountField, ParameterFields } from "./ParameterFields";
 import { fillIn, getExcluded } from "./parameters";
-import { getAccounts, hasPlanChoice, type Plan, type Product } from "./schemas";
+import type { Plan, Product } from "./schemas";
 import { useStore } from "./store";
 
 interface Props {
@@ -15,11 +16,13 @@ interface Props {
   /** False while there is no total: there are no amounts to show. */
   showAmounts: boolean;
   animated: boolean;
+  /** The user may be about to edit one. */
+  onNearEdit: () => void;
   onEdit: (row: Row) => void;
 }
 
 // The explicit roles keep the table's semantics on phones, where CSS turns the rows into grids.
-export function ResultsTable({ simulation, showAmounts, animated, onEdit }: Props) {
+export function ResultsTable({ simulation, showAmounts, animated, onNearEdit, onEdit }: Props) {
   const state = useStore();
   const excluded = getExcluded(state);
 
@@ -70,6 +73,7 @@ export function ResultsTable({ simulation, showAmounts, animated, onEdit }: Prop
             saved={state.products.find(({ id }) => id === row.product.id) ?? row.product}
             isFirst={rows.findIndex(({ product }) => product === row.product) === i}
             showAmounts={showAmounts}
+            onNearEdit={onNearEdit}
             onEdit={() => onEdit(row)}
           />
         ))}
@@ -121,10 +125,11 @@ interface ProductRowProps {
   /** Of its product. It has the fields. */
   isFirst: boolean;
   showAmounts: boolean;
+  onNearEdit: () => void;
   onEdit: () => void;
 }
 
-function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: ProductRowProps) {
+function ProductRow({ row, saved, active, isFirst, showAmounts, onNearEdit, onEdit }: ProductRowProps) {
   const { id, product, plan, account, rate, yearlyFee, sharedFee, share } = row;
   const toggle = useStore((state) => state.toggle);
   const name = getName(product, plan, account);
@@ -140,7 +145,15 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onEdit }: Produc
         <th role="rowheader" scope="row" className="name" aria-label={name}>
           <div>
             <span>{name}</span>
-            <IconButton icon="edit" id={`edit-${id}`} label={`Editar ${name}`} tooltip="Editar" onClick={onEdit} />
+            <IconButton
+              icon="edit"
+              id={`edit-${id}`}
+              label={`Editar ${name}`}
+              tooltip="Editar"
+              onPointerEnter={onNearEdit}
+              onFocus={onNearEdit}
+              onClick={onEdit}
+            />
             {plan && id !== product.id && <PlanField saved={saved} plan={plan} name={name} />}
             {isFirst && <ParameterFields product={saved} />}
           </div>

@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
 import { getActiveAccounts, type Row } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Modal } from "./Modal";
 import { formatEuros, parseOptionalEuros } from "./numbers";
 import { applyParameters, getMissing } from "./parameters";
-import { ProductDialog } from "./ProductDialog";
+import type { ProductDialogProps } from "./ProductDialog";
 import { ResultsTable } from "./ResultsTable";
 import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
-import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { initialListId, useStore, useWarning } from "./store";
 import { isUngrouped } from "./toVersion5";
 import { useSimulation } from "./useSimulation";
@@ -26,6 +26,42 @@ const WARNINGS = {
     "No se pueden leer tus datos guardados: están dañados o son de una versión más nueva de la aplicación. Siguen en el navegador, pero ahora ves la lista de la app y los cambios no se guardarán. Prueba a recargar la página. Si no se arregla, borra los datos del sitio para empezar de nuevo.",
 };
 
+const CHART_HEIGHT = 260;
+
+const Staircase = lazy(() =>
+  import("./Staircase").catch(() => ({
+    default: () => <p style={{ height: CHART_HEIGHT }}>No se ha podido cargar el gráfico. Recarga la página.</p>,
+  })),
+);
+
+interface DialogModule {
+  ProductDialog: ComponentType<ProductDialogProps>;
+}
+
+const loadProductDialog = (): Promise<DialogModule> =>
+  import("./ProductDialog").catch(() => ({ ProductDialog: FailedDialog }));
+
+function LoadingDialog({ onClose }: ProductDialogProps) {
+  return (
+    <Modal titleId="loading" onClose={onClose}>
+      {() => <p id="loading">Cargando…</p>}
+    </Modal>
+  );
+}
+
+function FailedDialog({ onClose }: ProductDialogProps) {
+  return (
+    <ConfirmDialog
+      title="No se ha podido cargar"
+      confirmLabel="Recargar la página"
+      onConfirm={() => location.reload()}
+      onClose={onClose}
+    >
+      Comprueba tu conexión y recarga la página para añadir o editar productos.
+    </ConfirmDialog>
+  );
+}
+
 const list = new Intl.ListFormat("es-ES");
 
 export function App() {
@@ -35,6 +71,8 @@ export function App() {
   const [wasOutdated] = useState(savedListId !== initialListId);
 
   const [dialog, setDialog] = useState<Dialog>(null);
+  // In the state and not with `lazy`, which would wait 300 ms to show it even if it has already loaded.
+  const [{ ProductDialog }, setDialogModule] = useState<DialogModule>({ ProductDialog: LoadingDialog });
   /** The button that opened the dialog. */
   const opener = useRef("add");
   const focusNext = useRef<string | null>(null);
@@ -47,6 +85,10 @@ export function App() {
     const names = getMissing(product, { parameters, excluded }).map(({ name }) => `«${name}»`);
     return names.length > 0 ? [`${list.format(names)} de ${product.name}`] : [];
   });
+
+  function prepareDialog() {
+    void loadProductDialog().then(setDialogModule);
+  }
 
   function closeAndFocus(elementId: string) {
     focusNext.current = elementId;
@@ -83,6 +125,10 @@ export function App() {
     if (focusNext.current === null) return;
     (document.getElementById(focusNext.current) ?? document.getElementById("add"))?.focus();
     focusNext.current = null;
+  }, [dialog]);
+
+  useEffect(() => {
+    if (dialog?.kind === "product") void loadProductDialog().then(setDialogModule);
   }, [dialog]);
 
   // However it closes. After a save, this does nothing.
@@ -129,11 +175,9 @@ export function App() {
                 <dd>{formatEuros(simulation.unallocated)}</dd>
               </div>
             </dl>
-            {lastSplit === null ? (
-              <div style={{ height: CHART_HEIGHT }} />
-            ) : (
-              <Staircase simulation={lastSplit} total={lastSplit.total ?? total} />
-            )}
+            <Suspense fallback={<div style={{ height: CHART_HEIGHT }} />}>
+              <Staircase simulation={lastSplit} total={lastSplit?.total ?? total} height={CHART_HEIGHT} />
+            </Suspense>
             {missing.length > 0 && (
               <p className="notice">
                 Faltan datos en la tabla: {missing.join("; ")}. Sin ellos, las cuentas que los necesitan no reciben
@@ -189,6 +233,8 @@ export function App() {
             type="button"
             id="add"
             className="primary"
+            onPointerEnter={prepareDialog}
+            onFocus={prepareDialog}
             onClick={() => {
               opener.current = "add";
               setDialog({ kind: "product" });
@@ -217,7 +263,13 @@ export function App() {
         {products.length === 0 ? (
           <p className="notice">No hay productos. Añade uno o usa la lista de la app.</p>
         ) : (
-          <ResultsTable simulation={simulation} showAmounts={total !== null} animated={answered} onEdit={editRow} />
+          <ResultsTable
+            simulation={simulation}
+            showAmounts={total !== null}
+            animated={answered}
+            onNearEdit={prepareDialog}
+            onEdit={editRow}
+          />
         )}
         <p className="footnote">
           La lista está ordenada por TAE neta: con opciones, la de la elegida; con tramos, su media ponderada. Primero

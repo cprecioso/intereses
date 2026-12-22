@@ -1,5 +1,6 @@
+import { getAccounts, hasPlanChoice } from "./accounts";
 import { allocate, interestUsing, roundToCents, type Option, type PlanOption } from "./allocate";
-import { getAccounts, hasPlanChoice, type Account, type Amount, type Fee, type Plan, type Product } from "./schemas";
+import type { Account, Amount, Fee, Plan, Product } from "./schemas";
 
 /** What the first 6.000 € of savings income a year pay in Spain (articles 66 and 76 of the Ley del IRPF). */
 export const TAX_RATE = 0.19;

@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { getAccounts, hasPlanChoice } from "./accounts";
 import { getActiveAccounts } from "./calc";
 import initialProductsJson from "./initialProducts.json";
-import { dataSchema, getAccounts, getIds, hasPlanChoice, type Data, type Product } from "./schemas";
+import { dataSchema, getIds, type Data, type Product } from "./schemas";
 import { toVersion5 } from "./toVersion5";
 
 interface State extends Data {

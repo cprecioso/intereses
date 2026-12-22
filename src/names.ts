@@ -1,4 +1,5 @@
-import { hasPlanChoice, type Account, type Plan, type Product } from "./schemas";
+import { hasPlanChoice } from "./accounts";
+import type { Account, Plan, Product } from "./schemas";
 
 /**
  * The provider, the plan and the account, without what doesn't tell it apart: a plan that the user chooses, or an
