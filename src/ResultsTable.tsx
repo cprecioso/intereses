@@ -1,5 +1,6 @@
-import { useEffect, useId, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { AnimatedTable } from "./AnimatedTable";
 import { getBrackets, getRate, TAX_RATE, type Row, type Simulation } from "./calc";
 import { IconButton } from "./IconButton";
 import { getName } from "./names";
@@ -13,23 +14,17 @@ interface Props {
   simulation: Simulation;
   /** False while there is no total: there are no amounts to show. */
   showAmounts: boolean;
+  animated: boolean;
   onEdit: (row: Row) => void;
 }
 
 // The explicit roles keep the table's semantics on phones, where CSS turns the rows into grids.
-export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
+export function ResultsTable({ simulation, showAmounts, animated, onEdit }: Props) {
   const state = useStore();
   const excluded = getExcluded(state);
-  const order = simulation.rows.map(({ id }) => id).join();
-
-  // A row can move while the user fills in its fields.
-  useEffect(() => {
-    const field = document.activeElement?.closest("tbody :is(input, select)");
-    field?.scrollIntoView({ block: "nearest" });
-  }, [order]);
 
   return (
-    <table role="table" aria-labelledby="products-title">
+    <AnimatedTable role="table" aria-labelledby="products-title" animated={animated}>
       <thead role="rowgroup">
         <tr role="row">
           <th role="columnheader">Producto</th>
@@ -107,7 +102,7 @@ export function ResultsTable({ simulation, showAmounts, onEdit }: Props) {
           </tr>
         </tfoot>
       )}
-    </table>
+    </AnimatedTable>
   );
 }
 

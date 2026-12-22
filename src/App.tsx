@@ -45,7 +45,7 @@ export function App() {
   const opener = useRef("add");
   const focusNext = useRef<string | null>(null);
   const used = applyParameters({ products, parameters, excluded });
-  const { simulation, lastSplit, status } = useSimulation(used.products, total, used.excluded);
+  const { simulation, lastSplit, answered, status } = useSimulation(used.products, total, used.excluded);
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
   const canUseAny = getActiveAccounts(used.products, used.excluded).length > 0;
@@ -234,7 +234,7 @@ export function App() {
         {products.length === 0 ? (
           <p className="notice">No hay productos. Añade uno o restaura la lista inicial.</p>
         ) : (
-          <ResultsTable simulation={simulation} showAmounts={total !== null} onEdit={editRow} />
+          <ResultsTable simulation={simulation} showAmounts={total !== null} animated={answered} onEdit={editRow} />
         )}
         <p className="footnote">
           La lista está ordenada por TAE neta: con opciones, la de la elegida; con tramos, su media ponderada. Primero

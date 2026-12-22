@@ -23,6 +23,8 @@ interface CurrentSimulation {
    * the worker answers, so the chart moves once per change. null = there is none yet.
    */
   lastSplit: Simulation | null;
+  /** False until the worker answers for the first time, even if there is no total. */
+  answered: boolean;
   status: "ready" | "slow" | "failed";
 }
 
@@ -62,6 +64,7 @@ export function useSimulation(products: Product[], total: number | null, exclude
   return {
     simulation: simulate(products, split),
     lastSplit,
+    answered: answer !== undefined,
     status: pending && problem?.input === input ? problem.status : "ready",
   };
 }
