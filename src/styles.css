@@ -580,14 +580,32 @@ form {
   border-top: 1px solid var(--line);
 }
 
-textarea {
-  width: 100%;
+textarea,
+code,
+pre {
   font:
     0.875rem/1.45 ui-monospace,
     SFMono-Regular,
     Menlo,
     Consolas,
     monospace;
+}
+
+:is(code, pre) {
+  font-size: 0.75rem;
+  color: var(--ink);
+}
+
+pre {
+  margin: 0.25rem 0;
+  padding: 0.4rem 0.5rem;
+  overflow-x: auto;
+  background: var(--page);
+  border-radius: 6px;
+}
+
+textarea {
+  width: 100%;
   color: inherit;
   background: var(--page);
   border: 1px solid var(--control);
@@ -607,6 +625,10 @@ dialog ul {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
   overflow-wrap: anywhere;
+}
+
+.hint li + li {
+  margin-top: 0.4rem;
 }
 
 .columns {

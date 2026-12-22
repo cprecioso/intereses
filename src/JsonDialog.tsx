@@ -3,6 +3,19 @@ import { Modal } from "./Modal";
 import { parseProductJson } from "./productJson";
 import type { Product } from "./schemas";
 
+const bracketsExample = `"interest": [
+  { "from": 0, "interest": 0.02 },
+  { "from": 5000, "interest": 0.01 }
+]`;
+
+const parameterExample = `"parameters": [{
+  "kind": "amount",
+  "id": "mi-maximo",
+  "name": "Máximo"
+}]`;
+
+const referenceExample = `"max": { "parameter": "mi-maximo" }`;
+
 interface Props {
   title: string;
   /** What to start from. */
@@ -63,14 +76,29 @@ export function JsonDialog({ title, product, otherProducts, onSave, onClose }: P
               aria-describedby={`${id}-help ${id}-errors`}
               onChange={(event) => setText(event.target.value)}
             />
-            <p id={`${id}-help`} className="hint">
-              Los intereses van en tanto por uno (0.025 es un 2,5 %) y con "periodicity": 1 si son TAE. Para poner
-              tramos, cambia el número de "interest" por una lista: {'[{ "from": 0, "interest": 0.01 }, …]'}. Para
-              escribir una cantidad en la tabla, añade{" "}
-              {'"parameters": [{ "kind": "amount", "id": "mi-maximo", "name": "Máximo" }]'} al producto y pon{" "}
-              {'{ "parameter": "mi-maximo" }'} en lugar del número. Cada "id" tiene que ser distinto; si cambias uno,
-              ese elemento vuelve a estar activado.
-            </p>
+            <ul id={`${id}-help`} className="hint">
+              <li>
+                Los intereses van en tanto por uno: <code>0.025</code> es un 2,5 %.
+              </li>
+              <li>
+                En <code>rate</code>, <code>periodicity</code> es <code>1</code> si el interés es TAE. Si es TIN, es
+                igual que <code>paymentPeriodicity</code>.
+              </li>
+              <li>
+                Para poner tramos, cambia el número de <code>interest</code> por una lista que empiece en 0:
+                <pre>{bracketsExample}</pre>
+              </li>
+              <li>
+                Para escribir una cantidad en la tabla, añade un parámetro al producto:
+                <pre>{parameterExample}</pre>
+                Después, úsalo en <code>min</code>, en <code>max</code> o en el <code>from</code> de un tramo:
+                <pre>{referenceExample}</pre>
+              </li>
+              <li>
+                Cada <code>id</code> tiene que ser distinto, también de los de otros productos. Si cambias uno, la
+                aplicación olvida lo que habías puesto en la tabla: si estaba desactivado, su cantidad o su plan.
+              </li>
+            </ul>
             <div className="copy-schema">
               <button type="button" className="link" onClick={copySchema}>
                 Copiar JSON Schema
