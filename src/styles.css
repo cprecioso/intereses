@@ -507,6 +507,12 @@ thead .icon {
   background-color: var(--row);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  tbody :is(.name, .net-rate) {
+    transition: color 250ms ease-out;
+  }
+}
+
 .off .name > div > span {
   text-decoration: line-through;
 }
