@@ -339,7 +339,7 @@
   {
     "kind": "account",
     "id": "trade-republic",
-    "name": "Trade Republic Cuenta remunerada",
+    "name": "Trade Republic Cuenta corriente",
     "rate": {
       "interest": 0.0275,
       "periodicity": 12
