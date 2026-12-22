@@ -26,7 +26,7 @@ Cada push a `main` se publica en Vercel.
 
 Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada proveedor se usa un plan como mucho, y dentro del plan, las cuentas que convengan. El formato exacto está en [`src/schemas.ts`](src/schemas.ts), y la lista inicial, en [`src/initialProducts.json`](src/initialProducts.json).
 
-- El interés puede ser uno solo o por tramos, como los de un impuesto: cada tipo se aplica solo al dinero de su tramo.
+- El interés puede ser uno solo o por tramos, como los de un impuesto: cada tipo se aplica solo al dinero de su tramo. Si un parámetro hace que un tramo empiece a la vez que uno anterior, o antes, el anterior acaba ahí o se queda vacío.
 - La comisión puede ser de una cuenta o de un plan. La de un plan se paga una vez, tenga las cuentas que tenga.
 - Una cuenta puede tener un mínimo y un máximo.
 - Lo que depende de cada persona es un parámetro del producto (`parameters`), y se rellena en la tabla. Puede ser una cantidad (`"kind": "amount"`), que se usa con `{ "parameter": "id" }` en lugar del número de un mínimo, un máximo o el inicio de un tramo, o el plan de un proveedor (`"kind": "plan"`), que entonces lo eliges tú y no la aplicación. No tienen valor por defecto: mientras falta uno, las cuentas que lo necesitan no reciben dinero.

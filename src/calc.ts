@@ -39,7 +39,12 @@ export interface Split {
 
 export interface BracketRate {
   from: Amount;
-  /** Euros that fit. 0 = it starts over the account's maximum. Infinity = no limit. NaN = a value is missing. */
+  /** Where the first of the later ones starts, which can be before this one if a parameter says so. Infinity = none. */
+  end: number;
+  /**
+   * Euros that fit. 0 = it starts over the account's maximum, or not before its end. Infinity = no limit. NaN = a
+   * value is missing.
+   */
   size: number;
   /** Yearly return after tax and before fees, while the interest fits in the bracket. */
   rate: number;
@@ -291,9 +296,11 @@ export function getBrackets(account: Account): BracketRate[] {
     const tae = toTae(interest, rate.periodicity);
     const taxAtPayment = taxTiming === "payment" ? TAX_RATE : 0;
     const paymentRate = (toTin(tae, paymentPeriodicity) / paymentPeriodicity) * (1 - taxAtPayment);
+    const end = Math.min(...brackets.slice(i + 1).flatMap(({ from }) => (typeof from === "number" ? [from] : [])));
     return {
       from,
-      size: Math.max(0, Math.min(toNumber(brackets[i + 1]?.from ?? Infinity), max) - toNumber(from)),
+      end,
+      size: Math.max(0, Math.min(end, max) - toNumber(from)),
       rate: round(taxTiming === "payment" ? (1 + paymentRate) ** paymentPeriodicity - 1 : tae * (1 - TAX_RATE)),
       paymentRate,
     };

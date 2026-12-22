@@ -296,12 +296,11 @@ function Brackets({ row, saved, name, ...props }: PartsProps) {
   return (
     <>
       {account.rate.interest.map(({ from: savedFrom }, i) => {
-        const { from, size, rate } = row.brackets[i];
-        const end = row.brackets[i + 1]?.from ?? null;
-        const range = formatLimits(
-          from === 0 && typeof end === "number" ? null : from,
-          typeof end === "number" ? end : null,
-        );
+        const { from, end, size, rate } = row.brackets[i];
+        // One with a field stays, to be able to change it.
+        if (typeof savedFrom === "number" && end <= savedFrom) return null;
+        const hasEnd = end < Infinity;
+        const range = formatLimits(from === 0 && hasEnd ? null : from, hasEnd ? end : null);
         return (
           <Part
             key={i}

@@ -1,5 +1,5 @@
 import { getActiveAccounts } from "./calc";
-import { formatNumber, parseOptionalEuros, type Parsed } from "./numbers";
+import { parseOptionalEuros, type Parsed } from "./numbers";
 import {
   getAccounts,
   getReferences,
@@ -104,15 +104,7 @@ function findConflict(id: string, product: Product, values: Values): string | un
   };
   const value = Number(values[id]);
   for (const { account } of getAccounts(product)) {
-    const { rate, min, max } = account;
-    const starts = typeof rate.interest === "number" ? [] : rate.interest.map(({ from }) => from);
-    const index = starts.findIndex(isIt);
-    if (index >= 0) {
-      const before = Math.max(...starts.slice(0, index).flatMap(getValue));
-      const after = Math.min(...starts.slice(index + 1).flatMap(getValue));
-      if (value <= before) return `Tiene que ser mayor que ${formatNumber(before)} €, donde empieza el tramo anterior`;
-      if (value >= after) return `Tiene que ser menor que ${formatNumber(after)} €, donde empieza el tramo siguiente`;
-    }
+    const { min, max } = account;
     if (isIt(min) && getValue(max).some((max) => value > max)) return "No puede ser mayor que el máximo";
     if (isIt(max) && getValue(min).some((min) => value < min)) return "No puede ser menor que el mínimo";
   }
