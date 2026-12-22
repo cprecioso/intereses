@@ -111,10 +111,7 @@ export const useStore = create<State>()(
           return { excluded: [...excluded.filter((id) => !getIds(product).includes(id)), ...flip(off, id)] };
         }),
       restoreProducts: () =>
-        set(({ parameters }) => ({
-          ...withoutStaleIds({ products: initialProducts, excluded: [], parameters }),
-          initialListId,
-        })),
+        set((state) => ({ ...withoutStaleIds({ ...state, products: initialProducts }), initialListId })),
       dismissInitialList: () => set({ initialListId }),
       setTotal: (total) => set({ total }),
       setParameter: (id, value) =>

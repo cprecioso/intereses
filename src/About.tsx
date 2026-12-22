@@ -18,8 +18,8 @@ export function About() {
           con cada banco.
         </p>
         <p>
-          Puedes editar, añadir o desactivar productos, y restaurar la lista inicial. Algunos datos dependen de ti y
-          empiezan en blanco.
+          Puedes editar, añadir o desactivar productos. Algunos datos dependen de ti y empiezan en blanco. Restaurar la
+          lista inicial no cambia esos datos ni lo que has desactivado.
         </p>
         <p>Tu lista se guarda con tu primer cambio. Si la inicial cambia después, un aviso te deja restaurarla.</p>
       </div>
