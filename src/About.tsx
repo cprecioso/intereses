@@ -5,6 +5,12 @@ export function About() {
   return (
     <section id="como-funciona" className="about" aria-labelledby="about-title">
       <h2 id="about-title">Cómo funciona</h2>
+      <p className="solver">
+        <strong>El reparto no sale de ordenar los productos por interés: lo busca un «solver»,</strong> el mismo tipo de
+        programa que se usa para planificar rutas u horarios. Tiene en cuenta todas las combinaciones válidas y
+        garantiza la que más gana con los datos y las reglas de abajo. Por ejemplo, con 1.000&nbsp;€, una cuenta al
+        3&nbsp;% que cobra 20&nbsp;€ al año da menos que una al 2&nbsp;% sin comisión.
+      </p>
       <div>
         <h3>De dónde salen los datos</h3>
         <p>

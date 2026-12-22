@@ -517,7 +517,7 @@ thead .icon {
   margin-top: 3rem;
 }
 
-.about h2 {
+.about :is(h2, .solver) {
   grid-column: 1 / -1;
 }
 
@@ -528,6 +528,17 @@ thead .icon {
 
 .about :is(p, ul) {
   margin: 0.35rem 0 0;
+}
+
+.about .solver {
+  max-width: 46rem;
+  margin: -0.75rem 0 0;
+  font-size: 1.125rem;
+}
+
+.solver strong {
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .about p + h3 {
