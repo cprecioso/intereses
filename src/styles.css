@@ -51,6 +51,31 @@ h1 {
   font-weight: 600;
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+header a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+header a:hover {
+  color: var(--ink);
+}
+
+header svg {
+  width: 1.125rem;
+  fill: currentColor;
+}
+
 .intro {
   max-width: 46rem;
   margin: 0.25rem 0 1.5rem;
