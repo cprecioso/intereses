@@ -1,4 +1,5 @@
 import * as z from "zod/mini";
+import { getAccounts } from "./accounts";
 
 // The descriptions go in the JSON Schema of the editor and of the prompt for an AI. They include the rules that it can't express.
 
@@ -163,23 +164,6 @@ export type Plan = z.infer<typeof planSchema>;
 export type Provider = z.infer<typeof providerSchema>;
 export type Product = z.infer<typeof uncheckedProductSchema>;
 export type Data = z.infer<typeof dataSchema>;
-
-interface ProductAccount {
-  account: Account;
-  /** Where it is, if it isn't a product by itself. */
-  parent?: { provider: Provider; plan: Plan };
-}
-
-/** True if the user chooses the plan, and not the app. */
-export const hasPlanChoice = (product: Product) => product.parameters?.some(({ kind }) => kind === "plan") ?? false;
-
-export function getAccounts(product: Product): ProductAccount[] {
-  return product.kind === "account"
-    ? [{ account: product }]
-    : product.plans.flatMap((plan) =>
-        plan.accounts.map((account) => ({ account, parent: { provider: product, plan } })),
-      );
-}
 
 export function mapAccounts(product: Product, update: (account: Account) => Account): Product {
   return product.kind === "account"

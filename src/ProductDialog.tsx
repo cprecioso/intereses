@@ -1,13 +1,14 @@
 import { lazy, Suspense, useId, useState, type FormEvent } from "react";
 import { AccountFields } from "./AccountFields";
 import { createEmptyForm, fitsInForm, parseProductForm, toProductForm } from "./accountForm";
+import { getAccounts } from "./accounts";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { JsonTab } from "./JsonTab";
 import { Modal } from "./Modal";
 import { getName } from "./names";
 import { createProviderExample, extractJson, parseProductJson, toJson } from "./productJson";
 import { ProviderFields } from "./ProviderFields";
-import { getAccounts, type Product } from "./schemas";
+import type { Product } from "./schemas";
 import { SuggestProduct } from "./SuggestProduct";
 
 const AiTab = lazy(() =>
@@ -26,7 +27,7 @@ const PROBLEMS = {
   fit: "El formulario no puede mostrar este producto sin cambiar algún dato, como los decimales.",
 };
 
-interface Props {
+export interface ProductDialogProps {
   /** Leave out to add a new product. */
   saved?: Product;
   /** The one to edit in the form, if it's in a provider. */
@@ -39,7 +40,15 @@ interface Props {
   onClose: () => void;
 }
 
-export function ProductDialog({ saved, accountId, proposal, otherProducts, onSave, onDelete, onClose }: Props) {
+export function ProductDialog({
+  saved,
+  accountId,
+  proposal,
+  otherProducts,
+  onSave,
+  onDelete,
+  onClose,
+}: ProductDialogProps) {
   const id = useId();
   const initial = proposal ?? saved;
   const [initialForm] = useState(() => (initial ? toProductForm(initial, accountId) : createEmptyForm()));

@@ -1,16 +1,7 @@
+import { getAccounts, hasPlanChoice } from "./accounts";
 import { getActiveAccounts } from "./calc";
 import { parseOptionalEuros, type Parsed } from "./numbers";
-import {
-  getAccounts,
-  getReferences,
-  hasPlanChoice,
-  mapAccounts,
-  type Amount,
-  type Data,
-  type Parameter,
-  type Plan,
-  type Product,
-} from "./schemas";
+import { getReferences, mapAccounts, type Amount, type Data, type Parameter, type Plan, type Product } from "./schemas";
 
 type Values = Data["parameters"];
 

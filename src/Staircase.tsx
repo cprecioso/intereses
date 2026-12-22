@@ -9,11 +9,11 @@ import type { Simulation } from "./calc";
 import { getName } from "./names";
 import { formatEuros, formatPercent } from "./numbers";
 
-export const CHART_HEIGHT = 260;
-
 interface Props {
-  simulation: Simulation;
+  /** null = there is none yet, and its place stays empty. */
+  simulation: Simulation | null;
   total: number;
+  height: number;
 }
 
 interface Step {
@@ -39,18 +39,20 @@ const wholeEuros = new Intl.NumberFormat("es-ES", {
  * One step per account or plan with money: the width is its money and the height is what
  * that money really yields, after the fee, so the area is the interest.
  */
-export function Staircase({ simulation, total }: Props) {
-  const { definition, description } = useMemo(() => {
+export default function Staircase({ simulation, total, height }: Props) {
+  const chart = useMemo(() => {
+    if (simulation === null) return null;
     const steps = getSteps(simulation);
     return { definition: defineSteps(steps, total), description: steps.map(describe).join("; ") };
   }, [simulation, total]);
+  if (chart === null) return <div style={{ height }} />;
   return (
     <Chart
       className="staircase"
-      definition={definition}
-      height={CHART_HEIGHT}
+      definition={chart.definition}
+      height={height}
       ariaLabel="Reparto del dinero"
-      ariaDescription={description}
+      ariaDescription={chart.description}
     />
   );
 }

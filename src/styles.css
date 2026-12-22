@@ -623,6 +623,18 @@ dialog::backdrop {
   background: rgb(5 20 17 / 55%);
 }
 
+/* Only if it takes a while. */
+dialog:has(> #loading) {
+  animation: hide 0.3s;
+}
+
+@keyframes hide {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
 dialog h2 {
   margin-bottom: 1rem;
 }

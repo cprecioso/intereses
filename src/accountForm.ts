@@ -1,7 +1,7 @@
+import { getAccounts } from "./accounts";
 import { formatNumber, parseEuros, parseNumber, parseOptionalEuros, parsePercent, type Parsed } from "./numbers";
 import { newId } from "./productJson";
 import {
-  getAccounts,
   productSchema,
   replaceAccount,
   type Account,
