@@ -4,7 +4,7 @@
 
 Compara cuentas remuneradas y depósitos a plazo: calcula lo que rinde cada uno en un año, después de impuestos y comisiones, y reparte tu dinero entre ellos de la forma que da más interés.
 
-Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio. Solo si sugieres un producto tuyo para la lista inicial, su definición va en el enlace que abre el issue en GitHub. Si usas en la página un asistente de IA compatible con WebMCP, lo que consulta les llega a él y a su proveedor.
+Todo ocurre en el navegador: los datos se guardan en él, con `localStorage`, y la aplicación no los envía a ningún sitio. Solo si sugieres un producto tuyo para la lista de la app, su definición va en el enlace que abre el issue en GitHub. Si usas en la página un asistente de IA compatible con WebMCP, lo que consulta les llega a él y a su proveedor.
 
 ## Uso
 
@@ -24,7 +24,7 @@ Cada push a `main` se publica en Vercel.
 
 ## Productos
 
-Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada proveedor se usa un plan como mucho, y dentro del plan, las cuentas que convengan. El formato exacto está en [`src/schemas.ts`](src/schemas.ts), y la lista inicial, en [`src/initialProducts.json`](src/initialProducts.json).
+Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada proveedor se usa un plan como mucho, y dentro del plan, las cuentas que convengan. El formato exacto está en [`src/schemas.ts`](src/schemas.ts), y la lista de la app, en [`src/initialProducts.json`](src/initialProducts.json).
 
 - El interés puede ser uno solo o por tramos, como los de un impuesto: cada tipo se aplica solo al dinero de su tramo. Si un parámetro hace que un tramo empiece a la vez que uno anterior, o antes, el anterior acaba ahí o se queda vacío.
 - La comisión puede ser de una cuenta o de un plan. La de un plan se paga una vez, tenga las cuentas que tenga.
@@ -51,7 +51,7 @@ En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), q
 ## Datos guardados
 
 - Se guardan los productos, qué cuentas has desactivado (todas empiezan activadas), los valores de los parámetros y el dinero total. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
-- También se guarda de qué lista inicial vienen los productos, con un hash de su contenido. Si la lista inicial cambia, la aplicación avisa y deja restaurarla o descartar el aviso hasta el próximo cambio. En las listas guardadas antes de que existiera el hash, avisa si son distintas de la inicial.
+- También se guarda de qué versión de la lista de la app vienen los productos, con un hash de su contenido. Si esa lista cambia, la aplicación avisa y deja usarla o descartar el aviso hasta el próximo cambio. En las listas guardadas antes de que existiera el hash, avisa si son distintas de esa.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
 - Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.
-- Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que restauras la lista inicial. Restaurarla no borra los valores que has escrito en la tabla ni activa lo que has desactivado. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.
+- Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que eliges «Usar la lista de la app». Hacerlo reemplaza los productos, pero no borra los valores que has escrito en la tabla ni activa lo que has desactivado. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.

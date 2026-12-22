@@ -23,7 +23,7 @@ const WARNINGS = {
   unsaved:
     "Este navegador no permite guardar los datos. Puedes usar la aplicación, pero perderás los cambios al cerrar la página.",
   unreadable:
-    "No se pueden leer tus datos guardados: están dañados o son de una versión más nueva de la aplicación. Siguen en el navegador, pero ahora ves la lista inicial y los cambios no se guardarán. Prueba a recargar la página. Si no se arregla, borra los datos del sitio para empezar de nuevo.",
+    "No se pueden leer tus datos guardados: están dañados o son de una versión más nueva de la aplicación. Siguen en el navegador, pero ahora ves la lista de la app y los cambios no se guardarán. Prueba a recargar la página. Si no se arregla, borra los datos del sitio para empezar de nuevo.",
 };
 
 const list = new Intl.ListFormat("es-ES");
@@ -183,7 +183,7 @@ export function App() {
         <div className="products-header">
           <h2 id="products-title">Productos</h2>
           <button type="button" onClick={() => setDialog({ kind: "restore" })}>
-            Restaurar lista inicial
+            Usar la lista de la app
           </button>
           <button
             type="button"
@@ -200,14 +200,14 @@ export function App() {
         {wasOutdated && savedListId !== initialListId && (
           <div className="notice newer-list">
             <p role="status">
-              Hay una lista inicial más nueva, con productos e intereses actualizados.
+              La app tiene una lista más nueva, con productos e intereses actualizados.
               {products.some(({ id }) => isUngrouped(id) && !excluded.includes(id)) &&
                 " La tuya suma productos que no se pueden combinar, como los planes de Revolut, y el resultado puede salir demasiado alto."}{" "}
-              Restaurarla reemplaza tus cambios en los productos y conserva los datos que has rellenado y lo que has
-              desactivado.
+              Usarla quita los productos que has añadido y tus cambios en los demás, y conserva los datos que has
+              rellenado y lo que has desactivado.
             </p>
             <button type="button" onClick={() => setDialog({ kind: "restore" })}>
-              Restaurar lista
+              Usar la lista de la app
             </button>
             <button type="button" onClick={dismissInitialList}>
               Descartar
@@ -215,7 +215,7 @@ export function App() {
           </div>
         )}
         {products.length === 0 ? (
-          <p className="notice">No hay productos. Añade uno o restaura la lista inicial.</p>
+          <p className="notice">No hay productos. Añade uno o usa la lista de la app.</p>
         ) : (
           <ResultsTable simulation={simulation} showAmounts={total !== null} animated={answered} onEdit={editRow} />
         )}
@@ -244,13 +244,14 @@ export function App() {
       )}
       {dialog?.kind === "restore" && (
         <ConfirmDialog
-          title="¿Restaurar la lista inicial?"
-          confirmLabel="Restaurar lista"
+          title="¿Usar la lista de la app?"
+          confirmLabel="Usar la lista de la app"
           onConfirm={restoreProducts}
           onClose={() => setDialog(null)}
         >
-          Se perderán los productos que has añadido y los cambios que has hecho en la lista. El dinero total, los datos
-          que has escrito en la tabla y lo que has desactivado no cambian.
+          Reemplaza tu lista por los productos, intereses y condiciones que la app tiene ahora. Se perderán los
+          productos que has añadido y los cambios que has hecho en los demás. El dinero total, los datos que has escrito
+          en la tabla y lo que has desactivado no cambian.
         </ConfirmDialog>
       )}
     </div>
