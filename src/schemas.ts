@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-// The descriptions go in the JSON Schema that the user can copy. They include the rules that it can't express.
+// The descriptions go in the JSON Schema of the editor and of the prompt for an AI. They include the rules that it can't express.
 
 const text = z.string().check(z.minLength(1));
 const id = text.check(
@@ -132,7 +132,11 @@ const uncheckedProductSchema = z.discriminatedUnion("kind", [accountSchema, prov
 });
 
 export const productSchema = uncheckedProductSchema.check(
-  z.superRefine((product, { addIssue }) => findParameterErrors(product).forEach((error) => addIssue(error))),
+  z.superRefine((product, { addIssue }) =>
+    findParameterErrors(product).forEach(({ id, message }) =>
+      addIssue({ code: "custom", message, params: { id }, input: product }),
+    ),
+  ),
   z.describe(
     'Una cuenta o depósito, o un proveedor con planes. Todos los "parameters" con "kind": "amount" tienen que usarse en alguna cantidad, con { "parameter": "id" }',
   ),
@@ -197,20 +201,23 @@ export function getReferences({ rate, min, max }: Account): string[] {
   return [min, max, ...starts].flatMap((amount) => (typeof amount === "object" && amount ? [amount.parameter] : []));
 }
 
-function findParameterErrors(product: Product): string[] {
+function findParameterErrors(product: Product): { id: string; message: string }[] {
   const parameters = product.parameters ?? [];
   const repeated = parameters.find(({ id }, i) => parameters.findIndex((other) => other.id === id) !== i);
-  if (repeated) return [`El id "${repeated.id}" está repetido en "parameters"`];
+  if (repeated) return [{ id: repeated.id, message: `El id "${repeated.id}" está repetido en "parameters"` }];
 
   const used = [...new Set(getAccounts(product).flatMap(({ account }) => getReferences(account)))];
   const amounts = parameters.filter(({ kind }) => kind === "amount").map(({ id }) => id);
   return [
     ...used
       .filter((id) => !amounts.includes(id))
-      .map((id) => `Se usa el parámetro "${id}", pero no está en "parameters" con "kind": "amount"`),
+      .map((id) => ({ id, message: `Se usa el parámetro "${id}", pero no está en "parameters" con "kind": "amount"` })),
     ...amounts
       .filter((id) => !used.includes(id))
-      .map((id) => `El parámetro "${id}" no se usa: ponlo en alguna cantidad o quítalo de "parameters"`),
+      .map((id) => ({
+        id,
+        message: `El parámetro "${id}" no se usa: ponlo en alguna cantidad o quítalo de "parameters"`,
+      })),
   ];
 }
 

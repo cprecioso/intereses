@@ -79,5 +79,6 @@ export function parsePercent(text: string): Parsed {
   const value = parseNumber(text);
   if (value === null) return { error: "Escribe un porcentaje, con coma para los decimales. Por ejemplo: 3,93" };
   if (value > 100) return { error: "El porcentaje no puede pasar de 100" };
-  return { value: value / 100 };
+  // With the decimals of `formatNumber`. Without rounding, 2.6 / 100 is 0.026000000000000002.
+  return { value: Math.round(value * 1e8) / 1e10 };
 }
