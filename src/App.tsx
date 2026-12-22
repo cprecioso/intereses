@@ -203,7 +203,8 @@ export function App() {
               Hay una lista inicial más nueva, con productos e intereses actualizados.
               {products.some(({ id }) => isUngrouped(id) && !excluded.includes(id)) &&
                 " La tuya suma productos que no se pueden combinar, como los planes de Revolut, y el resultado puede salir demasiado alto."}{" "}
-              Restaurarla reemplaza tus cambios en los productos y conserva los datos que has rellenado.
+              Restaurarla reemplaza tus cambios en los productos y conserva los datos que has rellenado y lo que has
+              desactivado.
             </p>
             <button type="button" onClick={() => setDialog({ kind: "restore" })}>
               Restaurar lista
@@ -248,8 +249,8 @@ export function App() {
           onConfirm={restoreProducts}
           onClose={() => setDialog(null)}
         >
-          Se perderán los productos que has añadido y los cambios que has hecho en la lista, y todos quedarán activados.
-          El dinero total y los datos que has escrito en la tabla no cambian.
+          Se perderán los productos que has añadido y los cambios que has hecho en la lista. El dinero total, los datos
+          que has escrito en la tabla y lo que has desactivado no cambian.
         </ConfirmDialog>
       )}
     </div>
