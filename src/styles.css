@@ -348,6 +348,20 @@ table {
   border-spacing: 0;
   background: var(--surface);
   border-radius: 8px;
+  position: relative;
+  isolation: isolate;
+}
+
+tr {
+  --row: var(--surface);
+}
+
+/* The rows that fade out, below the ones that take their place. */
+.removed tr {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  background-color: var(--row);
 }
 
 th,
@@ -477,7 +491,8 @@ thead .icon {
 }
 
 .funded {
-  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  --row: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  background-color: var(--row);
 }
 
 .off .name > div > span {
@@ -923,6 +938,10 @@ fieldset {
 }
 
 @media (min-width: 60.01rem) {
+  .removed tr {
+    display: table;
+  }
+
   th,
   td {
     padding: 0.2rem 0.6rem;
