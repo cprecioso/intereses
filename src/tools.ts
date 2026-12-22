@@ -3,13 +3,14 @@ import { emptySplit, simulate, type Split, type splitMoney } from "./calc";
 import { getName } from "./names";
 import { formatNumber, parseOptionalEuros } from "./numbers";
 import { applyParameters, getExcluded } from "./parameters";
-import { describeIssue, parseProductJson } from "./productJson";
+import { describeIssues, parseProductJson, type JsonError } from "./productJson";
 import { dataSchema, planSchema, productSchema, type Product } from "./schemas";
 import SplitWorker from "./split.worker?worker";
 import { useStore, useWarning } from "./store";
 import type { Review, Tool } from "./webmcp";
 
 const fail = (...errors: string[]) => ({ result: "error", errors });
+const failWith = (errors: JsonError[]) => fail(...errors.map(({ message }) => message));
 const NOT_FOUND = "No hay ningún producto con ese id. Los ids están en list_products";
 
 /** If the browser doesn't let the app save, the change is lost when the page closes. */
@@ -31,7 +32,7 @@ function defineTool<T>(
     // The browser doesn't check the input.
     async execute(input, options) {
       const parsed = schema.safeParse(input ?? {}, { reportInput: true });
-      if (!parsed.success) return fail(...parsed.error.issues.map(describeIssue));
+      if (!parsed.success) return failWith(describeIssues(parsed.error.issues));
       if (useWarning.getState() === "unreadable") return fail("La aplicación no puede leer los datos guardados");
       return run(parsed.data, options?.signal);
     },
@@ -71,7 +72,7 @@ async function calculateSplit(signal?: AbortSignal): Promise<Split> {
 
 const reads = { readOnlyHint: true, untrustedContentHint: true };
 const edits = { consequentialHint: true, untrustedContentHint: true };
-const REVIEW = "Abre un diálogo para que el usuario lo revise, y no se guarda hasta que pulsa Guardar";
+const REVIEW = "Abre un diálogo para que el usuario lo revise, y no se guarda hasta que lo confirma";
 
 export function createTools(review: Review): Tool[] {
   let reviewing = false;
@@ -79,7 +80,7 @@ export function createTools(review: Review): Tool[] {
   async function propose(product: unknown, id?: string) {
     const others = useStore.getState().products.filter((other) => other.id !== id);
     const parsed = parseProductJson(JSON.stringify(product), others);
-    if (parsed.errors) return fail(...parsed.errors);
+    if (parsed.errors) return failWith(parsed.errors);
     // Also one that is closing: its event would close the new one.
     if (reviewing || document.querySelector("dialog")) {
       return fail("El usuario tiene un diálogo abierto. Espera a que lo cierre");

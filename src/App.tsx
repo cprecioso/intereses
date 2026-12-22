@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { AccountDialog } from "./AccountDialog";
-import type { AccountValues } from "./accountForm";
 import { getActiveAccounts, type Row } from "./calc";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { JsonDialog } from "./JsonDialog";
 import { formatEuros, parseOptionalEuros } from "./numbers";
 import { applyParameters, getMissing } from "./parameters";
-import { createProviderExample, newId } from "./productJson";
-import { ProviderDialog } from "./ProviderDialog";
+import { ProductDialog } from "./ProductDialog";
 import { ResultsTable } from "./ResultsTable";
-import { getAccounts, replaceAccount, type Account, type Plan, type Product, type Provider } from "./schemas";
+import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
 import { CHART_HEIGHT, Staircase } from "./Staircase";
 import { initialListId, useStore, useWarning } from "./store";
@@ -18,10 +14,8 @@ import { useSimulation } from "./useSimulation";
 import { registerTools } from "./webmcp";
 
 type Dialog =
-  | { kind: "account"; account?: Account; parent?: { provider: Provider; plan: Plan } }
-  | { kind: "provider"; provider: Provider }
   /** Without `id`, it's a new product. `onDone` gets what was saved, if anything. */
-  | { kind: "json"; id?: string; product: Product; onDone?: (saved?: Product) => void }
+  | { kind: "product"; id?: string; accountId?: string; proposal?: Product; onDone?: (saved?: Product) => void }
   | { kind: "restore" }
   | null;
 
@@ -41,7 +35,7 @@ export function App() {
   const [wasOutdated] = useState(savedListId !== initialListId);
 
   const [dialog, setDialog] = useState<Dialog>(null);
-  /** The button that opened the first dialog, because one can open another. */
+  /** The button that opened the dialog. */
   const opener = useRef("add");
   const focusNext = useRef<string | null>(null);
   const used = applyParameters({ products, parameters, excluded });
@@ -59,21 +53,9 @@ export function App() {
     setDialog(null);
   }
 
-  // The products in the table have values instead of references. The dialogs need the saved ones.
   function editRow({ id, product, account }: Row) {
     opener.current = `edit-${id}`;
-    const saved = products.flatMap(getAccounts).find((saved) => saved.account.id === account?.id);
-    const provider = products.find(({ id }) => id === product.id);
-    if (saved) setDialog({ kind: "account", ...saved });
-    else if (provider?.kind === "provider") setDialog({ kind: "provider", provider });
-  }
-
-  function saveAccount({ account, planFee }: AccountValues) {
-    const id = (dialog?.kind === "account" && dialog.account?.id) || newId();
-    const isNew = dialog?.kind !== "account" || !dialog.account;
-    if (isNew) actions.addProduct({ ...account, id });
-    else actions.updateAccount({ ...account, id }, planFee);
-    closeAndFocus(isNew ? `edit-${id}` : opener.current);
+    setDialog({ kind: "product", id: product.id, accountId: account?.id });
   }
 
   function saveProduct(product: Product, id?: string) {
@@ -104,15 +86,15 @@ export function App() {
   }, [dialog]);
 
   // However it closes. After a save, this does nothing.
-  useEffect(() => () => (dialog?.kind === "json" ? dialog.onDone?.() : undefined), [dialog]);
+  useEffect(() => () => (dialog?.kind === "product" ? dialog.onDone?.() : undefined), [dialog]);
 
   useEffect(() => {
     const controller = new AbortController();
     void registerTools(
-      (product, id) =>
+      (proposal, id) =>
         new Promise((onDone) => {
           opener.current = "add";
-          setDialog({ kind: "json", id, product, onDone });
+          setDialog({ kind: "product", id, proposal, onDone });
         }),
       controller.signal,
     );
@@ -209,7 +191,7 @@ export function App() {
             className="primary"
             onClick={() => {
               opener.current = "add";
-              setDialog({ kind: "account" });
+              setDialog({ kind: "product" });
             }}
           >
             Añadir producto
@@ -244,50 +226,18 @@ export function App() {
         </p>
       </section>
 
-      {dialog?.kind === "account" && (
-        <AccountDialog
-          account={dialog.account}
-          parent={dialog.parent}
-          onSave={saveAccount}
-          onDelete={deleteProduct}
-          onEditJson={(values) => {
-            const id = dialog.account?.id;
-            const product = values
-              ? { ...values.account, id: id ?? newId() }
-              : (dialog.account ?? createProviderExample());
-            setDialog({ kind: "json", id, product });
-          }}
-          onEditProvider={(values) => {
-            if (!dialog.parent || !dialog.account) return;
-            const account = values ? { ...values.account, id: dialog.account.id } : dialog.account;
-            const provider = replaceAccount(dialog.parent.provider, account, values?.planFee);
-            if (provider.kind === "provider") setDialog({ kind: "provider", provider });
-          }}
-          onClose={() => closeAndFocus(opener.current)}
-        />
-      )}
-      {dialog?.kind === "provider" && (
-        <ProviderDialog
-          provider={dialog.provider}
-          onSave={(provider) => saveProduct(provider, provider.id)}
-          onDelete={deleteProduct}
-          onEditJson={(product) => setDialog({ kind: "json", id: product.id, product })}
-          onClose={() => closeAndFocus(opener.current)}
-        />
-      )}
-      {dialog?.kind === "json" && (
-        <JsonDialog
-          title={
-            dialog.id === undefined
-              ? "Añadir producto"
-              : `Editar ${(products.find(({ id }) => id === dialog.id) ?? dialog.product).name}`
-          }
-          product={dialog.product}
+      {dialog?.kind === "product" && (
+        <ProductDialog
+          // The rows have values instead of references. The dialog needs the saved product.
+          saved={products.find(({ id }) => id === dialog.id)}
+          accountId={dialog.accountId}
+          proposal={dialog.proposal}
           otherProducts={products.filter(({ id }) => id !== dialog.id)}
           onSave={(product) => {
             saveProduct(product, dialog.id);
             dialog.onDone?.(product);
           }}
+          onDelete={deleteProduct}
           onClose={() => closeAndFocus(opener.current)}
         />
       )}

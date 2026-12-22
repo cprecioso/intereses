@@ -2,24 +2,12 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { getActiveAccounts } from "./calc";
 import initialProductsJson from "./initialProducts.json";
-import {
-  dataSchema,
-  getAccounts,
-  getIds,
-  hasPlanChoice,
-  replaceAccount,
-  type Account,
-  type Data,
-  type Fee,
-  type Product,
-} from "./schemas";
+import { dataSchema, getAccounts, getIds, hasPlanChoice, type Data, type Product } from "./schemas";
 import { toVersion5 } from "./toVersion5";
 
 interface State extends Data {
   addProduct: (product: Product) => void;
   replaceProduct: (id: string, product: Product) => void;
-  /** Wherever it is: by itself or in a plan, whose fee can change too. */
-  updateAccount: (account: Account, planFee?: Fee | null) => void;
   deleteProduct: (id: string) => void;
   /** Turns a product or one of its accounts on or off, and no other. */
   toggle: (id: string) => void;
@@ -106,10 +94,6 @@ export const useStore = create<State>()(
         set(({ products, ...state }) =>
           withoutStaleIds({ ...state, products: products.map((old) => (old.id === id ? product : old)) }),
         ),
-      updateAccount: (account, planFee) =>
-        set(({ products }) => ({
-          products: products.map((product) => replaceAccount(product, account, planFee)),
-        })),
       deleteProduct: (id) =>
         set(({ products, ...state }) =>
           withoutStaleIds({ ...state, products: products.filter((product) => product.id !== id) }),

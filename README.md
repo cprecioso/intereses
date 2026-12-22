@@ -31,11 +31,15 @@ Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada p
 - Una cuenta puede tener un mínimo y un máximo.
 - Lo que depende de cada persona es un parámetro del producto (`parameters`), y se rellena en la tabla. Puede ser una cantidad (`"kind": "amount"`), que se usa con `{ "parameter": "id" }` en lugar del número de un mínimo, un máximo o el inicio de un tramo, o el plan de un proveedor (`"kind": "plan"`), que entonces lo eliges tú y no la aplicación. No tienen valor por defecto: mientras falta uno, las cuentas que lo necesitan no reciben dinero.
 
-Los formularios cambian los valores. Para cambiar la estructura (añadir o quitar planes, cuentas de un plan, tramos o parámetros), se edita el JSON del producto desde su formulario. Ahí también puedes copiar su JSON Schema, para un editor o un asistente de IA.
+Un producto se edita de tres formas, y al cambiar de una a otra se conserva lo que llevas:
+
+- **Formulario**: cambia los valores. No puede cambiar la estructura: añadir o quitar planes, cuentas de un plan, tramos o parámetros.
+- **JSON**: lo cambia todo. El editor, [CodeMirror](https://codemirror.net), marca los errores y sugiere las claves y los valores del JSON Schema. Solo se carga al abrirlo.
+- **IA**: da un prompt para copiarlo en cualquier asistente, con las reglas, el JSON Schema y, si el producto ya existe, su definición. No lleva el dinero ni lo que has escrito en la tabla. La respuesta se pega ahí y se revisa en el JSON antes de guardarla. El prompt está en [`src/aiPrompt.ts`](src/aiPrompt.ts).
 
 ## Asistentes de IA
 
-En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), que aún es un borrador, el asistente puede consultar los productos y el reparto, cambiar el dinero total, activar o desactivar productos, y proponer productos y planes, que solo se guardan si pulsas Guardar. Las herramientas están en [`src/tools.ts`](src/tools.ts).
+En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), que aún es un borrador, el asistente puede consultar los productos y el reparto, cambiar el dinero total, activar o desactivar productos, y proponer productos y planes, que solo se guardan si lo confirmas. Las herramientas están en [`src/tools.ts`](src/tools.ts).
 
 ## Cómo se calcula
 
