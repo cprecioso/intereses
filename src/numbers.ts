@@ -43,11 +43,12 @@ export const formatNumber = (value: number) => plain.format(value);
 
 /**
  * Reads a non-negative number in Spanish format: "10.000", "1.234,56", "3,93 %".
+ * Digits added to a grouped number can leave its dots out of place: "2345.678".
  * Returns null if it isn't one. "3.5" is rejected rather than guessed at.
  */
 export function parseNumber(text: string): number | null {
   const digits = text.replace(/[€%]\s*$/, "").trim();
-  if (!/^(\d+|[1-9]\d{0,2}([.\s]\d{3})+)?(,\d*)?$/.test(digits) || !/\d/.test(digits)) return null;
+  if (!/^(\d+|[1-9]\d*([.\s]\d{3,})+)?(,\d*)?$/.test(digits) || !/\d/.test(digits)) return null;
   return Number(digits.replace(/[.\s]/g, "").replace(",", "."));
 }
 
