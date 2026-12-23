@@ -68,6 +68,9 @@ const rateSchema = z.strictObject({
   periodicity: periodicity.check(z.describe(ratePeriodicity)),
 });
 
+/** In months. */
+export const MAX_TERM = 600;
+
 const feeSchema = z
   .strictObject({ amount: euros, periodicity })
   .check(z.describe('"amount" se paga "periodicity" veces al año'));
@@ -84,6 +87,13 @@ const planAccountSchema = z
       .check(
         z.describe(
           'Cuándo se pagan los impuestos. "payment": en cada pago de intereses, antes de capitalizar. "year": una vez al año',
+        ),
+      ),
+    termMonths: z
+      .nullable(z.int().check(z.gte(1), z.lte(MAX_TERM)))
+      .check(
+        z.describe(
+          "Meses que el dinero queda bloqueado: 12 en un depósito a un año. null = se puede sacar en cualquier momento",
         ),
       ),
     min: amountOrNone.check(
@@ -150,6 +160,8 @@ export const dataSchema = z.object({
   total: eurosOrNone,
   /** Ids of the providers, plans and accounts the user has turned off. */
   excluded: z.array(z.string()),
+  /** In months. The accounts that lock the money for this long or more are off. null = none is, for that reason. */
+  excludedTerm: z.nullable(z.int().check(z.gte(1))),
   /** What the user gives to each parameter, by its id. null = nothing yet. */
   parameters: z.record(z.string(), z.nullable(z.union([euros, text]))),
   /** The initial list that the products come from, or a later one that the user preferred not to restore. */

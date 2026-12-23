@@ -6,8 +6,8 @@ import { useStore } from "./store";
 
 /** What the user has to say about a product, except its plan and where its brackets start: their lines have that. */
 export function ParameterFields({ product }: { product: Product }) {
-  const { parameters: values, excluded } = useStore();
-  const missing = getMissing(product, { parameters: values, excluded });
+  const { parameters: values, excluded, excludedTerm } = useStore();
+  const missing = getMissing(product, { parameters: values, excluded, excludedTerm });
   const limits = getAccounts(product).flatMap(({ account: { min, max } }) => [min, max]);
   return (
     <>

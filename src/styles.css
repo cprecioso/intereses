@@ -355,6 +355,25 @@ button.danger-text {
   margin-bottom: 0.75rem;
 }
 
+.term-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  width: fit-content;
+  margin-bottom: 0.75rem;
+}
+
+.term-filter select {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: 6px;
+}
+
 table {
   width: 100%;
   border-spacing: 0;
@@ -530,6 +549,11 @@ thead .icon {
 .toggle .icon[aria-checked="true"] svg {
   fill: currentColor;
   fill-rule: evenodd;
+}
+
+.toggle .icon:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .toggle .icon::after {
@@ -861,7 +885,8 @@ fieldset {
     font-size: 1.75rem;
   }
 
-  button:not(.link, .icon) {
+  button:not(.link, .icon),
+  .term-filter select {
     min-height: 2.75rem;
   }
 

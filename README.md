@@ -29,6 +29,7 @@ Un producto es una cuenta (o un depósito), o un proveedor con planes. De cada p
 - El interés puede ser uno solo o por tramos, como los de un impuesto: cada tipo se aplica solo al dinero de su tramo. Si un parámetro hace que un tramo empiece a la vez que uno anterior, o antes, el anterior acaba ahí o se queda vacío.
 - La comisión puede ser de una cuenta o de un plan. La de un plan se paga una vez, tenga las cuentas que tenga.
 - Una cuenta puede tener un mínimo y un máximo.
+- `termMonths` son los meses que una cuenta bloquea el dinero, o `null` si se puede sacar en cualquier momento. Encima de la tabla puedes desactivar las que lo bloquean 1, 3, 6 o 12 meses o más. Eso no cambia las que has desactivado una a una.
 - Lo que depende de cada persona es un parámetro del producto (`parameters`), y se rellena en la tabla. Puede ser una cantidad (`"kind": "amount"`), que se usa con `{ "parameter": "id" }` en lugar del número de un mínimo, un máximo o el inicio de un tramo, o el plan de un proveedor (`"kind": "plan"`), que entonces lo eliges tú y no la aplicación. No tienen valor por defecto: mientras falta uno, las cuentas que lo necesitan no reciben dinero.
 
 Un producto se edita de tres formas, y al cambiar de una a otra se conserva lo que llevas:
@@ -39,7 +40,7 @@ Un producto se edita de tres formas, y al cambiar de una a otra se conserva lo q
 
 ## Asistentes de IA
 
-En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), que aún es un borrador, el asistente puede consultar los productos y el reparto, cambiar el dinero total, activar o desactivar productos, y proponer productos y planes, que solo se guardan si lo confirmas. Las herramientas están en [`src/tools.ts`](src/tools.ts).
+En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), que aún es un borrador, el asistente puede consultar los productos y el reparto, cambiar el dinero total, activar o desactivar productos, uno a uno o por su plazo, y proponer productos y planes, que solo se guardan si lo confirmas. Las herramientas están en [`src/tools.ts`](src/tools.ts).
 
 ## Cómo se calcula
 
@@ -50,8 +51,8 @@ En los navegadores con [WebMCP](https://webmachinelearning.github.io/webmcp/), q
 
 ## Datos guardados
 
-- Se guardan los productos, qué cuentas has desactivado (todas empiezan activadas), los valores de los parámetros y el dinero total. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
+- Se guardan los productos, qué cuentas has desactivado (todas empiezan activadas), el plazo a partir del que se desactivan, los valores de los parámetros y el dinero total. Cada navegador tiene los suyos, y se pierden si borras los datos del sitio.
 - También se guarda de qué versión de la lista de la app vienen los productos, con un hash de su contenido. Si esa lista cambia, la aplicación avisa y deja usarla o descartar el aviso hasta el próximo cambio. En las listas guardadas antes de que existiera el hash, avisa si son distintas de esa.
 - Con el primer cambio, la aplicación pide al navegador que no los borre si le falta espacio.
 - Si el navegador no permite guardarlos, la aplicación avisa y funciona igual, pero los cambios se pierden al cerrar la página.
-- Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que eliges «Usar la lista de la app». Hacerlo reemplaza los productos, pero no borra los valores que has escrito en la tabla ni activa lo que has desactivado. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza.
+- Se guardan con un número de versión, y la aplicación convierte los de versiones anteriores. Las listas de antes de que hubiera planes siguen sin agrupar, y las de antes de que hubiera parámetros conservan sus números, hasta que eliges «Usar la lista de la app». Hacerlo reemplaza los productos, pero no borra los valores que has escrito en la tabla ni activa lo que has desactivado. Si no puede leerlos, porque están dañados o son de una versión más nueva, avisa y no los reemplaza. A los depósitos guardados de antes de que hubiera plazos se les pone el que dice su nombre.

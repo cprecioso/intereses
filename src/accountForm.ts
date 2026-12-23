@@ -2,6 +2,7 @@ import { getAccounts } from "./accounts";
 import { formatNumber, parseEuros, parseNumber, parseOptionalEuros, parsePercent, type Parsed } from "./numbers";
 import { newId } from "./productJson";
 import {
+  MAX_TERM,
   productSchema,
   replaceAccount,
   type Account,
@@ -38,6 +39,7 @@ export interface AccountForm {
   /** Only if the account is in a plan with a fee. */
   planFee?: FeeForm;
   taxTiming: Account["taxTiming"];
+  termMonths: string;
   parameters?: Account["parameters"];
 }
 
@@ -66,6 +68,7 @@ const emptyAccountForm: AccountForm = {
   max: "",
   fee: { amount: "", periodicity: "12" },
   taxTiming: "payment",
+  termMonths: "",
 };
 
 const formatOptional = (value: number | null) => (value === null ? "" : formatNumber(value));
@@ -79,7 +82,7 @@ const toFeeForm = (fee: Fee | null): FeeForm => ({
 });
 
 function toAccountForm(account: Account, plan?: Plan): AccountForm {
-  const { name, rate, paymentPeriodicity, min, max, fee, taxTiming, parameters } = account;
+  const { name, rate, paymentPeriodicity, min, max, fee, taxTiming, termMonths, parameters } = account;
   const brackets = typeof rate.interest === "number" ? [{ from: 0, interest: rate.interest }] : rate.interest;
   return {
     name,
@@ -94,6 +97,7 @@ function toAccountForm(account: Account, plan?: Plan): AccountForm {
     fee: toFeeForm(fee),
     planFee: plan?.fee ? toFeeForm(plan.fee) : undefined,
     taxTiming,
+    termMonths: formatOptional(termMonths),
     parameters,
   };
 }
@@ -107,6 +111,14 @@ export function parsePeriodicity(text: string): Parsed {
   return value !== null && Number.isInteger(value) && value >= 1 && value <= 365
     ? { value }
     : { error: "Escribe un número entero entre 1 y 365" };
+}
+
+function parseTerm(text: string): Parsed<number | null> {
+  if (text.trim() === "") return { value: null };
+  const value = parseNumber(text);
+  return value !== null && Number.isInteger(value) && value >= 1 && value <= MAX_TERM
+    ? { value }
+    : { error: `Escribe un número entero entre 1 y ${MAX_TERM}` };
 }
 
 const parseName = (text: string): Parsed<string> =>
@@ -148,6 +160,7 @@ function parseAccountForm(form: AccountForm, id: string): FormResult<AccountValu
       errors[`from${i}`] = "Tiene que ser mayor que en el tramo anterior";
   });
   const paymentPeriodicity = read("paymentPeriodicity", form.paymentPeriodicity, parsePeriodicity);
+  const termMonths = read("termMonths", form.termMonths, parseTerm);
   const min = readAmount("min", form.min, parseOptionalEuros);
   const max = readAmount("max", form.max, parseOptionalEuros);
   if (typeof min === "number" && typeof max === "number" && min > max) errors.min = "No puede ser mayor que el máximo";
@@ -163,6 +176,7 @@ function parseAccountForm(form: AccountForm, id: string): FormResult<AccountValu
       },
       paymentPeriodicity,
       taxTiming: form.taxTiming,
+      termMonths,
       min,
       max,
       fee: readFee("fee", form.fee),

@@ -57,7 +57,7 @@ export function About() {
       <div>
         <h3>Qué no tiene en cuenta</h3>
         <ul>
-          <li>Que un depósito bloquea tu dinero.</li>
+          <li>Que un depósito bloquea tu dinero, salvo que lo desactives por su plazo.</li>
           <li>Otras condiciones de cada banco.</li>
           <li>Que el fondo de garantía cubre 100.000&nbsp;€ por banco.</li>
         </ul>
@@ -73,8 +73,8 @@ export function About() {
         </p>
         <p>
           Si tu navegador tiene un asistente de IA compatible con WebMCP, puede consultar tus productos y tu reparto,
-          cambiar el dinero total, activar o desactivar productos y proponerte cambios en ellos. Lo que consulta les
-          llega al asistente y a la empresa que lo ofrece.
+          cambiar el dinero total, activar o desactivar productos, también por su plazo, y proponerte cambios en ellos.
+          Lo que consulta les llega al asistente y a la empresa que lo ofrece.
         </p>
       </div>
     </section>

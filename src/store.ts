@@ -5,6 +5,7 @@ import { getActiveAccounts } from "./calc";
 import initialProductsJson from "./initialProducts.json";
 import { dataSchema, getIds, type Data, type Product } from "./schemas";
 import { toVersion5 } from "./toVersion5";
+import { toVersion9 } from "./toVersion9";
 
 interface State extends Data {
   addProduct: (product: Product) => void;
@@ -15,6 +16,7 @@ interface State extends Data {
   restoreProducts: () => void;
   dismissInitialList: () => void;
   setTotal: (total: number | null) => void;
+  setExcludedTerm: (months: number | null) => void;
   setParameter: (id: string, value: number | string | null) => void;
 }
 
@@ -27,7 +29,7 @@ const getListId = (products: Product[]) =>
 export const initialListId = getListId(initialProducts);
 
 const name = "intereses";
-const version = 8;
+const version = 9;
 
 const withoutStaleIds = ({ products, excluded, parameters }: Pick<Data, "products" | "excluded" | "parameters">) => {
   const ids = products.flatMap(getIds);
@@ -88,6 +90,7 @@ export const useStore = create<State>()(
       products: initialProducts,
       total: null,
       excluded: [],
+      excludedTerm: null,
       parameters: {},
       initialListId,
       addProduct: (product) => set(({ products }) => ({ products: [...products, product] })),
@@ -115,6 +118,7 @@ export const useStore = create<State>()(
         set((state) => ({ ...withoutStaleIds({ ...state, products: initialProducts }), initialListId })),
       dismissInitialList: () => set({ initialListId }),
       setTotal: (total) => set({ total }),
+      setExcludedTerm: (excludedTerm) => set({ excludedTerm }),
       setParameter: (id, value) =>
         set(({ products, excluded, parameters }) => ({
           parameters: { ...parameters, [id]: value },
@@ -137,6 +141,7 @@ export const useStore = create<State>()(
         if (savedVersion < 6) state.parameters = {};
         // The user could change it.
         delete state.taxRate;
+        if (savedVersion < 9) state = toVersion9(state);
         // It's not known which one it was, so any difference counts as a newer list.
         if (savedVersion < 8) state.initialListId = getListId(dataSchema.shape.products.parse(state.products));
         return state;

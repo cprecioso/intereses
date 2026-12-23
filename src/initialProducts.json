@@ -9,6 +9,7 @@
     },
     "paymentPeriodicity": 12,
     "taxTiming": "payment",
+    "termMonths": null,
     "min": null,
     "max": 5000,
     "fee": null
@@ -37,6 +38,7 @@
             },
             "paymentPeriodicity": 12,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": { "parameter": "b100-health-max" },
             "fee": null
@@ -58,6 +60,7 @@
             },
             "paymentPeriodicity": 12,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": { "parameter": "b100-health-max" },
             "fee": null
@@ -90,9 +93,83 @@
     },
     "paymentPeriodicity": 52,
     "taxTiming": "year",
+    "termMonths": null,
     "min": null,
     "max": 100000,
     "fee": null
+  },
+  {
+    "kind": "provider",
+    "id": "depositos-bunq",
+    "name": "bunq",
+    "plans": [
+      {
+        "id": "bunq-deposito-3",
+        "name": "Depósito a 3 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-3-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0201,
+              "periodicity": 4
+            },
+            "paymentPeriodicity": 4,
+            "taxTiming": "year",
+            "termMonths": 3,
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "bunq-deposito-6",
+        "name": "Depósito a 6 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-6-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0251,
+              "periodicity": 2
+            },
+            "paymentPeriodicity": 2,
+            "taxTiming": "year",
+            "termMonths": 6,
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "bunq-deposito-12",
+        "name": "Depósito a 12 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-12-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0316,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 1,
+            "taxTiming": "year",
+            "termMonths": 12,
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      }
+    ]
   },
   {
     "kind": "provider",
@@ -114,6 +191,7 @@
             },
             "paymentPeriodicity": 12,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 70000,
             "fee": null
@@ -138,6 +216,7 @@
             },
             "paymentPeriodicity": 12,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 70000,
             "fee": null
@@ -152,6 +231,7 @@
             },
             "paymentPeriodicity": 4,
             "taxTiming": "payment",
+            "termMonths": 3,
             "min": 1000,
             "max": 25000,
             "fee": null
@@ -166,6 +246,7 @@
             },
             "paymentPeriodicity": 1,
             "taxTiming": "payment",
+            "termMonths": 12,
             "min": 1000,
             "max": 25000,
             "fee": null
@@ -184,6 +265,7 @@
     },
     "paymentPeriodicity": 12,
     "taxTiming": "payment",
+    "termMonths": null,
     "min": null,
     "max": 100000,
     "fee": null
@@ -209,6 +291,7 @@
             },
             "paymentPeriodicity": 12,
             "taxTiming": "payment",
+            "termMonths": 1,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -223,6 +306,7 @@
             },
             "paymentPeriodicity": 4,
             "taxTiming": "payment",
+            "termMonths": 3,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -237,6 +321,7 @@
             },
             "paymentPeriodicity": 2,
             "taxTiming": "payment",
+            "termMonths": 6,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -251,6 +336,7 @@
             },
             "paymentPeriodicity": 1,
             "taxTiming": "payment",
+            "termMonths": 12,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -272,6 +358,7 @@
             },
             "paymentPeriodicity": 12,
             "taxTiming": "payment",
+            "termMonths": 1,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -286,6 +373,7 @@
             },
             "paymentPeriodicity": 4,
             "taxTiming": "payment",
+            "termMonths": 3,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -300,6 +388,7 @@
             },
             "paymentPeriodicity": 2,
             "taxTiming": "payment",
+            "termMonths": 6,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -314,6 +403,7 @@
             },
             "paymentPeriodicity": 1,
             "taxTiming": "payment",
+            "termMonths": 12,
             "min": 10000,
             "max": 100000,
             "fee": null
@@ -332,6 +422,7 @@
     },
     "paymentPeriodicity": 12,
     "taxTiming": "payment",
+    "termMonths": null,
     "min": null,
     "max": 100000,
     "fee": null
@@ -346,6 +437,7 @@
     },
     "paymentPeriodicity": 12,
     "taxTiming": "payment",
+    "termMonths": null,
     "min": null,
     "max": null,
     "fee": null
@@ -360,6 +452,7 @@
     },
     "paymentPeriodicity": 4,
     "taxTiming": "payment",
+    "termMonths": null,
     "min": null,
     "max": 450000,
     "fee": null
@@ -384,6 +477,7 @@
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 100000,
             "fee": null
@@ -408,6 +502,7 @@
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 100000,
             "fee": null
@@ -432,6 +527,7 @@
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 100000,
             "fee": null
@@ -456,6 +552,7 @@
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 100000,
             "fee": null
@@ -480,6 +577,7 @@
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
+            "termMonths": null,
             "min": null,
             "max": 100000,
             "fee": null

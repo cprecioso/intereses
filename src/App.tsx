@@ -8,6 +8,7 @@ import type { ProductDialogProps } from "./ProductDialog";
 import { ResultsTable } from "./ResultsTable";
 import type { Product } from "./schemas";
 import { SettingField } from "./SettingField";
+import { TermFilter } from "./TermFilter";
 import { initialListId, useStore, useWarning } from "./store";
 import { isUngrouped } from "./toVersion5";
 import { useSimulation } from "./useSimulation";
@@ -65,7 +66,7 @@ function FailedDialog({ onClose }: ProductDialogProps) {
 const list = new Intl.ListFormat("es-ES");
 
 export function App() {
-  const { products, total, excluded, parameters, initialListId: savedListId, ...actions } = useStore();
+  const { products, total, excluded, excludedTerm, parameters, initialListId: savedListId, ...actions } = useStore();
   const warning = useWarning();
   // Only when the page loads: later, a different id comes from a tab with a newer version of the app.
   const [wasOutdated] = useState(savedListId !== initialListId);
@@ -76,13 +77,13 @@ export function App() {
   /** The button that opened the dialog. */
   const opener = useRef("add");
   const focusNext = useRef<string | null>(null);
-  const used = applyParameters({ products, parameters, excluded });
+  const used = applyParameters({ products, parameters, excluded, excludedTerm });
   const { simulation, lastSplit, answered, status } = useSimulation(used.products, total, used.excluded);
   // Until the first split arrives, its place stays empty.
   const waiting = total !== null && lastSplit === null;
   const canUseAny = getActiveAccounts(used.products, used.excluded).length > 0;
   const missing = products.flatMap((product) => {
-    const names = getMissing(product, { parameters, excluded }).map(({ name }) => `«${name}»`);
+    const names = getMissing(product, { parameters, excluded, excludedTerm }).map(({ name }) => `«${name}»`);
     return names.length > 0 ? [`${list.format(names)} de ${product.name}`] : [];
   });
 
@@ -195,7 +196,7 @@ export function App() {
                         ? "ningún producto activado te daría más interés neto con ese dinero"
                         : "los productos activados no admiten más"
                     }.`
-                  : "No hay ningún producto activado. Activa alguno para repartir el dinero."}
+                  : `No hay ningún producto activado. Activa alguno${excludedTerm === null ? "" : " o permite más plazos"} para repartir el dinero.`}
               </p>
             )}
             {!simulation.optimal && (
@@ -260,6 +261,7 @@ export function App() {
             </button>
           </div>
         )}
+        {products.length > 0 && <TermFilter value={excludedTerm} onChange={actions.setExcludedTerm} />}
         {products.length === 0 ? (
           <p className="notice">No hay productos. Añade uno o usa la lista de la app.</p>
         ) : (
@@ -303,7 +305,7 @@ export function App() {
         >
           Reemplaza tu lista por los productos, intereses y condiciones que la app tiene ahora. Se perderán los
           productos que has añadido y los cambios que has hecho en los demás. El dinero total, los datos que has escrito
-          en la tabla y lo que has desactivado no cambian.
+          en la tabla y lo que has desactivado, también por su plazo, no cambian.
         </ConfirmDialog>
       )}
     </div>

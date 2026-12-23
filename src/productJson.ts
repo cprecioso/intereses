@@ -88,6 +88,7 @@ export function createProviderExample(): Product {
         rate: { interest, periodicity: 1 },
         paymentPeriodicity: 12,
         taxTiming: "payment" as const,
+        termMonths: null,
         min: null,
         max: null,
         fee: null,

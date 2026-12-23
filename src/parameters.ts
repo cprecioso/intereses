@@ -1,9 +1,19 @@
 import { getAccounts, hasPlanChoice } from "./accounts";
 import { getActiveAccounts } from "./calc";
 import { parseOptionalEuros, type Parsed } from "./numbers";
-import { getReferences, mapAccounts, type Amount, type Data, type Parameter, type Plan, type Product } from "./schemas";
+import {
+  getReferences,
+  mapAccounts,
+  type Account,
+  type Amount,
+  type Data,
+  type Parameter,
+  type Plan,
+  type Product,
+} from "./schemas";
 
 type Values = Data["parameters"];
+type Settings = Pick<Data, "products" | "parameters" | "excluded" | "excludedTerm">;
 
 function getChosenPlan(product: Product, values: Values): Plan | undefined {
   const choice = product.parameters?.find(({ kind }) => kind === "plan");
@@ -12,9 +22,21 @@ function getChosenPlan(product: Product, values: Values): Plan | undefined {
 
 const isChoiceMissing = (product: Product, values: Values) => hasPlanChoice(product) && !getChosenPlan(product, values);
 
-/** What the user turned off and, where they choose the plan, the other plans. */
-export function getExcluded({ products, parameters, excluded }: Pick<Data, "products" | "parameters" | "excluded">) {
-  return products.reduce((excluded, product) => {
+/** True if every account locks the money for as long as the user doesn't want, or more. */
+export const isTermExcluded = (accounts: Account[], excludedTerm: number | null) =>
+  excludedTerm !== null &&
+  accounts.length > 0 &&
+  accounts.every(({ termMonths }) => termMonths !== null && termMonths >= excludedTerm);
+
+/** What the user turned off, by itself or by its term, and, where they choose the plan, the other plans. */
+export function getExcluded({ products, parameters, excluded, excludedTerm }: Settings) {
+  const byTerm = products.flatMap((product) => {
+    const accounts = getAccounts(product).map(({ account }) => account);
+    const locked = accounts.filter((account) => isTermExcluded([account], excludedTerm));
+    // Until the user chooses the plan, the only row is the provider's.
+    return [...(isTermExcluded(accounts, excludedTerm) ? [product.id] : []), ...locked.map(({ id }) => id)];
+  });
+  const byUser = products.reduce((excluded, product) => {
     if (product.kind === "account" || !hasPlanChoice(product)) return excluded;
     const chosen = getChosenPlan(product, parameters);
     // These have no switch, so the user couldn't turn them on again.
@@ -26,13 +48,14 @@ export function getExcluded({ products, parameters, excluded }: Pick<Data, "prod
       ...product.plans.filter((plan) => chosen && plan !== chosen).map(({ id }) => id),
     ];
   }, excluded);
+  return [...byUser, ...byTerm];
 }
 
 /**
  * The data for the split and the table: values instead of references and, where the user chooses the plan, only
  * that one, or none yet. The accounts that need a missing value are excluded.
  */
-export function applyParameters(data: Pick<Data, "products" | "parameters" | "excluded">) {
+export function applyParameters(data: Settings) {
   const products = data.products.map((saved) => {
     const product = fillIn(saved, data.parameters);
     if (product.kind === "account" || !hasPlanChoice(product)) return product;
@@ -47,10 +70,10 @@ export function applyParameters(data: Pick<Data, "products" | "parameters" | "ex
 }
 
 /** The ones that the active accounts of a product need, and have no value or a wrong one. */
-export function getMissing(product: Product, { parameters, excluded }: Pick<Data, "parameters" | "excluded">) {
+export function getMissing(product: Product, { parameters, excluded, excludedTerm }: Omit<Settings, "products">) {
   const active = getActiveAccounts(
     [fillIn(product, parameters)],
-    getExcluded({ products: [product], parameters, excluded }),
+    getExcluded({ products: [product], parameters, excluded, excludedTerm }),
   );
   return (product.parameters ?? []).filter(({ kind, id }: Parameter) =>
     kind === "plan"
