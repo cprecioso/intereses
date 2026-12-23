@@ -22,7 +22,7 @@ export function AccountFields({ idPrefix: id, form, errors, parent, isNew, onCha
   const setBracket = (index: number, changes: Partial<AccountForm["brackets"][number]>) =>
     set({ brackets: form.brackets.map((bracket, i) => (i === index ? { ...bracket, ...changes } : bracket)) });
 
-  const field = (key: "name" | "paymentPeriodicity") => ({
+  const field = (key: "name" | "paymentPeriodicity" | "termMonths") => ({
     id: `${id}-${key}`,
     value: form[key],
     error: errors[key],
@@ -81,6 +81,12 @@ export function AccountFields({ idPrefix: id, form, errors, parent, isNew, onCha
         </div>
       ))}
       <Field label="Pagos de intereses al año" hint="12 es cada mes; 365, cada día" {...field("paymentPeriodicity")} />
+      <Field
+        label="Plazo que bloquea el dinero"
+        unit="meses"
+        hint="En blanco si puedes sacarlo cuando quieras"
+        {...field("termMonths")}
+      />
       <div className="columns">
         <Field label="Mínimo" {...amountField("min", form.min, "En blanco si no tiene", (min) => set({ min }))} />
         <Field

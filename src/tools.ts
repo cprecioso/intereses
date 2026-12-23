@@ -1,8 +1,9 @@
 import * as z from "zod/mini";
+import { getAccounts } from "./accounts";
 import { emptySplit, simulate, type Split, type splitMoney } from "./calc";
 import { getName } from "./names";
 import { formatNumber, parseOptionalEuros } from "./numbers";
-import { applyParameters, getExcluded } from "./parameters";
+import { applyParameters, getExcluded, isTermExcluded } from "./parameters";
 import { describeIssues, parseProductJson, type JsonError } from "./productJson";
 import { dataSchema, planSchema, productSchema, type Product } from "./schemas";
 import SplitWorker from "./split.worker?worker";
@@ -47,6 +48,10 @@ function getRows(split: Split) {
     productId: product.id,
     id,
     name: getName(product, plan, account),
+    offByTerm: isTermExcluded(
+      account ? [account] : getAccounts(state.products.find(({ id }) => id === product.id)!).map((it) => it.account),
+      state.excludedTerm,
+    ),
     enabled: ![product.id, plan?.id, account?.id].some((id) => id && excluded.includes(id)),
     netRate: rate ?? null,
     allocated: share?.allocated ?? 0,
@@ -97,13 +102,14 @@ export function createTools(review: Review): Tool[] {
   return [
     defineTool(
       "list_products",
-      'Lista los productos de ahorro del usuario. "rows" son las filas de la tabla: cuentas o, si falta elegir el plan, el proveedor. Los parámetros con valor null los tiene que rellenar el usuario en la tabla.',
+      'Lista los productos de ahorro del usuario. "rows" son las filas de la tabla: cuentas o, si falta elegir el plan, el proveedor. Los parámetros con valor null los tiene que rellenar el usuario en la tabla. "offByTerm" son las filas desactivadas por "excludedTerm", que se cambia con set_excluded_term.',
       reads,
       z.strictObject({}),
       () => {
-        const { products, parameters } = useStore.getState();
+        const { products, parameters, excludedTerm } = useStore.getState();
         const rows = getRows(emptySplit);
         return {
+          excludedTerm,
           products: products.map((product) => ({
             id: product.id,
             kind: product.kind,
@@ -111,7 +117,7 @@ export function createTools(review: Review): Tool[] {
             parameters: (product.parameters ?? []).map((it) => ({ ...it, value: parameters[it.id] ?? null })),
             rows: rows
               .filter(({ productId }) => productId === product.id)
-              .map(({ id, name, enabled }) => ({ id, name, enabled })),
+              .map(({ id, name, enabled, offByTerm }) => ({ id, name, enabled, offByTerm })),
           })),
         };
       },
@@ -180,6 +186,16 @@ export function createTools(review: Review): Tool[] {
       },
     ),
     defineTool(
+      "set_excluded_term",
+      "Desactiva los productos que bloquean el dinero ese número de meses o más, sin cambiar los que el usuario ha desactivado uno a uno. null no desactiva ninguno por su plazo.",
+      {},
+      z.strictObject({ months: dataSchema.shape.excludedTerm }),
+      ({ months }) => {
+        useStore.getState().setExcludedTerm(months);
+        return succeed();
+      },
+    ),
+    defineTool(
       "toggle_product",
       "Activa o desactiva un producto, con todas sus filas, o una sola fila. Los ids están en list_products.",
       {},
@@ -187,7 +203,11 @@ export function createTools(review: Review): Tool[] {
       ({ id, enabled }) => {
         const rows = getRows(emptySplit).filter((row) => row.id === id || row.productId === id);
         if (rows.length === 0) return fail(NOT_FOUND);
-        for (const row of rows) if (row.enabled !== enabled) useStore.getState().toggle(row.id);
+        const switchable = rows.filter(({ offByTerm }) => !offByTerm);
+        if (enabled && switchable.length === 0) {
+          return fail("Está desactivado por su plazo. Se cambia con set_excluded_term");
+        }
+        for (const row of switchable) if (row.enabled !== enabled) useStore.getState().toggle(row.id);
         return succeed();
       },
     ),

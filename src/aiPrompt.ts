@@ -28,6 +28,7 @@ Reglas, además de las del JSON Schema del final:
 - "paymentPeriodicity" es cuántas veces al año se pagan los intereses: 12 si es cada mes, 4 en un depósito a 3 meses.
 - Si hay tramos, "interest" es una lista que empieza con "from": 0. Cada tipo se aplica solo al dinero de su tramo. Si a partir de una cantidad no hay interés, usa "max" y no un tramo al 0 %.
 - "taxTiming" es "payment" si el banco retiene los impuestos en cada pago, como los que operan con sucursal en España, y "year" si no retiene y se pagan en la declaración.
+- "termMonths" son los meses que el dinero queda bloqueado, como 12 en un depósito a 12 meses, aunque se pueda cancelar antes con una penalización. Es null si se puede sacar en cualquier momento.
 - "parameters" es solo para lo que cambia de una persona a otra. Una cantidad ("kind": "amount") se usa con { "parameter": "id" } en "min", en "max" o en el "from" de un tramo. Con uno de tipo "plan", el plan lo elijo yo: úsalo si depende de condiciones, como domiciliar la nómina, y no si basta con pagar una tarifa.
 - Cada "id" es único, en minúsculas y con guiones, y empieza por el nombre del banco. Los nombres son cortos y en español.
 

@@ -7,8 +7,8 @@ import { IconButton } from "./IconButton";
 import { getName } from "./names";
 import { formatEuros, formatLimits, formatNumber, formatPercent, formatPercentRange } from "./numbers";
 import { AmountField, ParameterFields } from "./ParameterFields";
-import { fillIn, getExcluded } from "./parameters";
-import type { Plan, Product } from "./schemas";
+import { fillIn, getExcluded, isTermExcluded } from "./parameters";
+import type { Account, Plan, Product } from "./schemas";
 import { useStore } from "./store";
 
 interface Props {
@@ -132,6 +132,10 @@ interface ProductRowProps {
 function ProductRow({ row, saved, active, isFirst, showAmounts, onNearEdit, onEdit }: ProductRowProps) {
   const { id, product, plan, account, rate, yearlyFee, sharedFee, share } = row;
   const toggle = useStore((state) => state.toggle);
+  const excludedTerm = useStore((state) => state.excludedTerm);
+  const accounts = account ? [account] : getAccounts(saved).map(({ account }) => account);
+  // Its switch couldn't turn it on.
+  const isLocked = isTermExcluded(accounts, excludedTerm);
   const name = getName(product, plan, account);
   const note = active && explain(row);
   const className = share ? "funded" : active ? "" : "off";
@@ -156,6 +160,7 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onNearEdit, onEd
             />
             {plan && id !== product.id && <PlanField saved={saved} plan={plan} name={name} />}
             {isFirst && <ParameterFields product={saved} />}
+            {isLocked && <small>Desactivado por su plazo</small>}
           </div>
         </th>
         <td role="cell" className="number net-rate">
@@ -194,7 +199,8 @@ function ProductRow({ row, saved, active, isFirst, showAmounts, onNearEdit, onEd
             role="switch"
             aria-checked={active}
             label={`Usar ${name}`}
-            tooltip={active ? "Desactivar" : "Activar"}
+            tooltip={isLocked ? "Desactivado por su plazo" : active ? "Desactivar" : "Activar"}
+            disabled={isLocked}
             onClick={() => toggle(id)}
           />
         </td>
@@ -260,10 +266,16 @@ function PlanField({ saved, plan, name }: { saved: Product; plan: Plan; name: st
 
 /** The plans, to choose one. */
 function Plans({ row, saved, name, ...props }: PartsProps) {
-  const { parameters, setParameter } = useStore();
+  const { parameters, excludedTerm, setParameter } = useStore();
   const choice = saved.parameters?.find(({ kind }) => kind === "plan");
   const product = fillIn(saved, parameters);
   if (!choice || product.kind === "account") return null;
+
+  /** Without those that are off by their term, unless all are. */
+  function getUsable(accounts: Account[]) {
+    const usable = accounts.filter((account) => !isTermExcluded([account], excludedTerm));
+    return usable.length > 0 ? usable : accounts;
+  }
 
   function choose(parameterId: string, planId: string) {
     flushSync(() => setParameter(parameterId, planId));
@@ -276,7 +288,7 @@ function Plans({ row, saved, name, ...props }: PartsProps) {
       key={id}
       {...props}
       label={`${name}, ${plan}`}
-      rate={formatRates(accounts.map((account) => getRate(getBrackets(account))))}
+      rate={formatRates(getUsable(accounts).map((account) => getRate(getBrackets(account))))}
     >
       <label className="radio">
         <input
