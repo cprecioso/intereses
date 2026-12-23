@@ -96,6 +96,97 @@
   },
   {
     "kind": "provider",
+    "id": "depositos-bunq",
+    "name": "bunq",
+    "plans": [
+      {
+        "id": "bunq-deposito-3",
+        "name": "Depósito a 3 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-3-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0201,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 4,
+            "taxTiming": "year",
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "bunq-deposito-6",
+        "name": "Depósito a 6 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-6-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0251,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 2,
+            "taxTiming": "year",
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "bunq-deposito-12",
+        "name": "Depósito a 12 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-12-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0316,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 1,
+            "taxTiming": "year",
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      },
+      {
+        "id": "bunq-deposito-24",
+        "name": "Depósito a 24 meses",
+        "fee": null,
+        "accounts": [
+          {
+            "kind": "account",
+            "id": "bunq-deposito-24-cuenta",
+            "name": "Depósito",
+            "rate": {
+              "interest": 0.0271,
+              "periodicity": 1
+            },
+            "paymentPeriodicity": 1,
+            "taxTiming": "year",
+            "min": 1000,
+            "max": 100000,
+            "fee": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "provider",
     "id": "myinvestor",
     "name": "MyInvestor",
     "plans": [
