@@ -110,7 +110,7 @@
             "name": "Depósito",
             "rate": {
               "interest": 0.0201,
-              "periodicity": 1
+              "periodicity": 4
             },
             "paymentPeriodicity": 4,
             "taxTiming": "year",
@@ -131,7 +131,7 @@
             "name": "Depósito",
             "rate": {
               "interest": 0.0251,
-              "periodicity": 1
+              "periodicity": 2
             },
             "paymentPeriodicity": 2,
             "taxTiming": "year",
@@ -152,27 +152,6 @@
             "name": "Depósito",
             "rate": {
               "interest": 0.0316,
-              "periodicity": 1
-            },
-            "paymentPeriodicity": 1,
-            "taxTiming": "year",
-            "min": 1000,
-            "max": 100000,
-            "fee": null
-          }
-        ]
-      },
-      {
-        "id": "bunq-deposito-24",
-        "name": "Depósito a 24 meses",
-        "fee": null,
-        "accounts": [
-          {
-            "kind": "account",
-            "id": "bunq-deposito-24-cuenta",
-            "name": "Depósito",
-            "rate": {
-              "interest": 0.0271,
               "periodicity": 1
             },
             "paymentPeriodicity": 1,
