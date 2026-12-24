@@ -211,7 +211,7 @@
             "id": "myinvestor-premium-corriente",
             "name": "Corriente",
             "rate": {
-              "interest": 0.026,
+              "interest": 0.0285,
               "periodicity": 1
             },
             "paymentPeriodicity": 12,
