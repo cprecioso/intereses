@@ -472,14 +472,14 @@
             "id": "revolut-standard-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.0125,
+              "interest": 0.0115,
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
             "termMonths": null,
             "min": null,
-            "max": 100000,
+            "max": 5000000,
             "fee": null
           }
         ]
@@ -497,14 +497,14 @@
             "id": "revolut-plus-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.0125,
+              "interest": 0.0115,
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
             "termMonths": null,
             "min": null,
-            "max": 100000,
+            "max": 5000000,
             "fee": null
           }
         ]
@@ -522,14 +522,14 @@
             "id": "revolut-premium-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.0151,
+              "interest": 0.014,
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
             "termMonths": null,
             "min": null,
-            "max": 100000,
+            "max": 5000000,
             "fee": null
           }
         ]
@@ -554,7 +554,7 @@
             "taxTiming": "payment",
             "termMonths": null,
             "min": null,
-            "max": 100000,
+            "max": 5000000,
             "fee": null
           }
         ]
@@ -572,14 +572,23 @@
             "id": "revolut-ultra-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.0227,
+              "interest": [
+                {
+                  "from": 0,
+                  "interest": 0.0227
+                },
+                {
+                  "from": 100000,
+                  "interest": 0.0202
+                }
+              ],
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
             "taxTiming": "payment",
             "termMonths": null,
             "min": null,
-            "max": 100000,
+            "max": 5000000,
             "fee": null
           }
         ]
