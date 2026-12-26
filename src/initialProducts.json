@@ -472,7 +472,7 @@
             "id": "revolut-standard-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.01,
+              "interest": 0.0275,
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
@@ -497,7 +497,7 @@
             "id": "revolut-plus-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.01,
+              "interest": 0.0275,
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
@@ -522,7 +522,7 @@
             "id": "revolut-premium-cuenta",
             "name": "Cuenta remunerada",
             "rate": {
-              "interest": 0.0125,
+              "interest": 0.0275,
               "periodicity": 1
             },
             "paymentPeriodicity": 365,
