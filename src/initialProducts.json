@@ -513,7 +513,7 @@
         "id": "revolut-premium",
         "name": "Premium",
         "fee": {
-          "amount": 8.99,
+          "amount": 9.99,
           "periodicity": 12
         },
         "accounts": [
@@ -563,7 +563,7 @@
         "id": "revolut-ultra",
         "name": "Ultra",
         "fee": {
-          "amount": 45,
+          "amount": 55,
           "periodicity": 12
         },
         "accounts": [
