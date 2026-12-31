@@ -78,11 +78,7 @@
       "interest": [
         {
           "from": 0,
-          "interest": 0.0161
-        },
-        {
-          "from": 10000,
-          "interest": 0.0151
+          "interest": 0.0126
         },
         {
           "from": { "parameter": "bunq-threshold" },
